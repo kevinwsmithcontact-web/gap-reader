@@ -6,6 +6,7 @@ Each run:
      brief for each one (mostly things published in the last 12 months, about 1 in 5 a history piece)
   3. narrates it as an MP3 with a free Microsoft neural voice (edge-tts, no account needed)
   4. rewrites docs/feed.xml and docs/episodes.json
+  5. adds each brief's token use and estimated API cost to docs/usage.csv (monitoring only)
 
 Run locally with `python generate.py --dry-run` to test the feed without calling any paid API.
 """
@@ -29,6 +30,8 @@ DOCS = ROOT / "docs"
 OUT = ROOT / "out"  # MP3s made this run; the workflow uploads them to the "audio" release
 STATE = DOCS / "episodes.json"
 KEEP_EPISODES = 60
+USAGE_LOG = DOCS / "usage.csv"  # monitoring only: one row per brief, kept forever
+USAGE_SUMMARY = DOCS / "usage-summary.csv"  # rebuilt each run: totals per day, per week and all time
 
 CLAUDE_MODEL = os.environ.get("CLAUDE_MODEL") or ""  # empty = your plan's default model
 BRIEFS_PER_DAY = int(os.environ.get("BRIEFS_PER_DAY") or 4)  # about 15 minutes of audio a day on average
@@ -174,17 +177,39 @@ Your final reply must be ONLY this JSON, nothing before or after:
  "summary": "two plain sentences for the show notes", "script": "the full narration, paragraphs separated by blank lines"}}"""
 
 
-def write_brief(item, avoid, today):
+def read_usage(out):
+    """Pulls the token counts and estimated cost out of Claude Code's JSON reply."""
+    u = out.get("usage") or {}
+    return {
+        "input_tokens": int(u.get("input_tokens") or 0),
+        "output_tokens": int(u.get("output_tokens") or 0),
+        "cache_write_tokens": int(u.get("cache_creation_input_tokens") or 0),
+        "cache_read_tokens": int(u.get("cache_read_input_tokens") or 0),
+        "est_cost_usd": float(out.get("total_cost_usd") or 0),  # what the API would charge; your plan pays nothing extra
+        "turns": int(out.get("num_turns") or 0),
+        "seconds": round((out.get("duration_ms") or 0) / 1000),
+    }
+
+
+def write_brief(item, avoid, today, meter):
     """Runs Claude Code in print mode. It signs in with CLAUDE_CODE_OAUTH_TOKEN (your Claude plan) and
-    may only search and read the web: no shell, no file access."""
+    may only search and read the web: no shell, no file access. Fills `meter` with the usage as soon as
+    the reply arrives, so a brief that fails afterwards is still counted."""
     cmd = ["claude", "-p", brief_prompt(item, avoid, today), "--output-format", "json",
            "--allowedTools", "WebSearch,WebFetch", "--max-turns", "25"]
     if CLAUDE_MODEL:
         cmd += ["--model", CLAUDE_MODEL]
     run = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", timeout=900)
+    try:
+        out = json.loads(run.stdout)
+    except ValueError:
+        out = None
+    if isinstance(out, dict):
+        meter.update(read_usage(out))
     if run.returncode != 0:
         raise RuntimeError(f"Claude Code exited {run.returncode}: {(run.stderr or run.stdout)[-400:]}")
-    out = json.loads(run.stdout)
+    if not isinstance(out, dict):
+        raise RuntimeError("Claude Code's reply wasn't JSON")
     if out.get("is_error"):
         raise RuntimeError(f"Claude Code reported an error: {str(out.get('result'))[:300]}")
     text = out.get("result") or ""
@@ -303,6 +328,62 @@ def make_cover():
     img.save(path)
 
 
+# ---------- usage tracking (monitoring only: nothing here changes how briefs are made) ----------
+USAGE_FIELDS = ["date", "week", "episode_id", "subject", "minutes", "title", "status",
+                "input_tokens", "output_tokens", "cache_write_tokens", "cache_read_tokens",
+                "total_tokens", "est_cost_usd", "turns", "seconds", "note"]
+
+
+def log_usage(rows):
+    """Appends this run's rows to docs/usage.csv and rebuilds docs/usage-summary.csv.
+    A problem here is reported and ignored, so it can never stop the episodes from publishing."""
+    import csv
+    try:
+        new = not USAGE_LOG.exists()
+        with USAGE_LOG.open("a", newline="", encoding="utf-8") as f:
+            w = csv.DictWriter(f, fieldnames=USAGE_FIELDS, extrasaction="ignore")
+            if new:
+                w.writeheader()
+            w.writerows(rows)
+        summarize_usage()
+    except Exception as e:
+        print(f"  usage log not updated (episodes unaffected): {e}", file=sys.stderr)
+
+
+def summarize_usage():
+    import csv
+    with USAGE_LOG.open(newline="", encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    groups = {}
+    for r in rows:
+        for key in (("day", r["date"]), ("week", r["week"]), ("all time", "total")):
+            g = groups.setdefault(key, {"made": 0, "failed": 0, "tokens": 0, "cost": 0.0})
+            g["made" if r["status"] == "made" else "failed"] += 1
+            g["tokens"] += int(r["total_tokens"] or 0)
+            g["cost"] += float(r["est_cost_usd"] or 0)
+    order = {"day": 0, "week": 1, "all time": 2}
+    with USAGE_SUMMARY.open("w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["period", "when", "briefs_made", "briefs_failed", "total_tokens", "est_cost_usd",
+                    "est_cost_per_brief_made"])
+        for (period, when), g in sorted(groups.items(), key=lambda kv: (order[kv[0][0]], kv[0][1])):
+            per = g["cost"] / g["made"] if g["made"] else 0
+            w.writerow([period, when, g["made"], g["failed"], g["tokens"], f"{g['cost']:.4f}", f"{per:.4f}"])
+
+
+def usage_row(today, item, meter, status, episode_id="", title="", note=""):
+    tokens = sum(meter.get(k, 0) for k in ("input_tokens", "output_tokens", "cache_write_tokens", "cache_read_tokens"))
+    iso = today.isocalendar()
+    return {
+        "date": today.isoformat(), "week": f"{iso[0]}-W{iso[1]:02d}", "episode_id": episode_id,
+        "subject": item["subject"], "minutes": item["minutes"], "title": title, "status": status,
+        **{k: meter.get(k, 0) for k in ("input_tokens", "output_tokens", "cache_write_tokens",
+                                        "cache_read_tokens", "turns", "seconds")},
+        "total_tokens": tokens, "est_cost_usd": f"{meter.get('est_cost_usd', 0):.4f}",
+        "note": " ".join(str(note).split())[:160],
+    }
+
+
 # ---------- main ----------
 def main():
     ap = argparse.ArgumentParser()
@@ -321,11 +402,16 @@ def main():
     print(f"Voice {VOICE}, writing with Claude Code {CLAUDE_MODEL or '(plan default)'}")
 
     made = 0
+    usage = []  # one row per brief attempted, for docs/usage.csv
     for n, item in enumerate(plan_day(state, args.count), 1):
         avoid = "; ".join(e["title"] for e in state["episodes"][:40])
         label = f"{item['subject']} / {item['era']} / {item['minutes']} min"
+        meter = {}
         try:
             if args.dry_run:
+                meter.update({"input_tokens": 20, "output_tokens": 1500 * item["minutes"],
+                              "cache_write_tokens": 9000, "cache_read_tokens": 60000,
+                              "est_cost_usd": 0.05 * item["minutes"], "turns": 6, "seconds": 90})  # fake numbers
                 data = {
                     "title": f"Dry run {n}: {item['subject']}",
                     "published": today.isoformat(),
@@ -334,9 +420,10 @@ def main():
                     "script": "This is a test. Nothing here was written by Claude.\n\nThe takeaway: it works.",
                 }
             else:
-                data = write_brief(item, avoid, today)
+                data = write_brief(item, avoid, today, meter)
         except Exception as e:  # one bad brief shouldn't sink the whole day
             print(f"  skipped {label}: {e}", file=sys.stderr)
+            usage.append(usage_row(today, item, meter, "failed", note=f"writing: {e}"))
             continue
         ep_id = f"{now.strftime('%Y%m%d-%H%M%S')}-{n}"
         fname = f"{ep_id}.mp3"
@@ -347,6 +434,7 @@ def main():
                 narrate(data["script"], OUT / fname)
         except Exception as e:
             print(f"  skipped {label}: {e}", file=sys.stderr)
+            usage.append(usage_row(today, item, meter, "failed", title=data["title"].strip(), note=f"narration: {e}"))
             continue
         audio_bytes = (OUT / fname).stat().st_size
         state["episodes"].insert(0, {
@@ -358,10 +446,12 @@ def main():
             "script": strip_tags(data["script"]),
         })
         made += 1
-        print(f"  made {label}: {data['title']}")
+        usage.append(usage_row(today, item, meter, "made", episode_id=ep_id, title=data["title"].strip()))
+        print(f"  made {label}: {data['title']}  ({usage[-1]['total_tokens']:,} tokens, ~${meter.get('est_cost_usd', 0):.2f} at API prices)")
 
     save_state(state)
     build_feed(state)
+    log_usage(usage)  # after the feed is built, and it can't fail the run
     print(f"Made {made} of {args.count} briefs.")
     if made == 0 and args.count > 0:
         sys.exit(1)
