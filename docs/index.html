@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Gap Reader</title>
+<style>
+body{margin:0;background:#101318;color:#eceae5;font:17px/1.55 system-ui,sans-serif}
+main{max-width:620px;margin:0 auto;padding:40px 20px}
+h1{font-size:40px;margin:0 0 8px}p{color:#b9bec5}
+.box{background:#181c23;border:1px solid #2a2f38;border-radius:14px;padding:16px;margin:20px 0}
+code{display:block;word-break:break-all;color:#fff;font-size:15px;margin:8px 0}
+button{font:inherit;font-weight:600;background:#2f6fd6;color:#fff;border:0;border-radius:10px;padding:12px 18px;min-height:44px}
+ol{padding-left:20px}li{margin:6px 0}
+</style>
+</head>
+<body>
+<main>
+ <h1>Gap Reader</h1>
+ <p>Short, current audio briefs on machine learning, AI engineering, finance, game theory and philosophy. New episodes every morning.</p>
+ <div class="box">
+  <b>Your feed address</b>
+  <code id="url"></code>
+  <button id="copy">Copy</button>
+ </div>
+ <ol>
+  <li><b>Apple Podcasts:</b> Library, then the ⋯ menu, then <b>Follow a Show by URL</b>, and paste.</li>
+  <li><b>Overcast / Pocket Casts:</b> tap + (Add), choose add by URL, and paste.</li>
+  <li>To ask questions, open an episode's notes and tap <b>Ask Claude about this episode</b>.</li>
+ </ol>
+</main>
+<script>
+const u=new URL("feed.xml",location.href).href;
+document.getElementById("url").textContent=u;
+document.getElementById("copy").onclick=async e=>{try{await navigator.clipboard.writeText(u);e.target.textContent="Copied"}catch(_){e.target.textContent="Select and copy the address above"}};
+</script>
+</body>
+</html>
