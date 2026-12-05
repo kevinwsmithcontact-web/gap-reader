@@ -44,7 +44,7 @@ jobs:
           CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL }}
           VOICE: ${{ vars.VOICE }}
           VOICE_RATE: ${{ vars.VOICE_RATE }}
-        run: python generate.py
+        run: python -u generate.py
 
       - name: Upload the new audio
         env:
