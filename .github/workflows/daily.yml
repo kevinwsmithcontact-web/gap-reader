@@ -23,7 +23,14 @@ jobs:
         with:
           python-version: "3.12"
 
-      - run: pip install -r requirements.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install tools
+        run: |
+          pip install -r requirements.txt
+          npm install -g @anthropic-ai/claude-code@latest
 
       - name: Make sure the audio release exists
         env:
@@ -32,12 +39,11 @@ jobs:
 
       - name: Write and narrate today's briefs
         env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           BRIEFS_PER_DAY: ${{ vars.BRIEFS_PER_DAY }}
           CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL }}
-          ELEVEN_VOICE_ID: ${{ vars.ELEVEN_VOICE_ID }}
-          ELEVEN_MODEL: ${{ vars.ELEVEN_MODEL }}
+          VOICE: ${{ vars.VOICE }}
+          VOICE_RATE: ${{ vars.VOICE_RATE }}
         run: python generate.py
 
       - name: Upload the new audio

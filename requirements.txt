@@ -1,3 +1,2 @@
-anthropic>=2.13
-requests>=2.31
+edge-tts>=7.0
 pillow>=10

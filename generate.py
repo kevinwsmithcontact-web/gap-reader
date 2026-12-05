@@ -2,9 +2,9 @@
 
 Each run:
   1. picks a random mix of subjects (no fixed rotation, never the same subject twice in a row)
-  2. has Claude search the web and write a spoken brief for each one
-     (mostly things published in the last 12 months, about 1 in 5 a history piece)
-  3. has ElevenLabs narrate it as an MP3 in a male audiobook voice
+  2. has Claude Code (on your Claude subscription, no API bill) search the web and write a spoken
+     brief for each one (mostly things published in the last 12 months, about 1 in 5 a history piece)
+  3. narrates it as an MP3 with a free Microsoft neural voice (edge-tts, no account needed)
   4. rewrites docs/feed.xml and docs/episodes.json
 
 Run locally with `python generate.py --dry-run` to test the feed without calling any paid API.
@@ -21,7 +21,8 @@ import sys
 import urllib.parse
 from pathlib import Path
 
-import requests
+import asyncio
+import subprocess
 
 ROOT = Path(__file__).parent
 DOCS = ROOT / "docs"
@@ -29,14 +30,15 @@ OUT = ROOT / "out"  # MP3s made this run; the workflow uploads them to the "audi
 STATE = DOCS / "episodes.json"
 KEEP_EPISODES = 60
 
-CLAUDE_MODEL = os.environ.get("CLAUDE_MODEL") or "claude-opus-5-5"
-BRIEFS_PER_DAY = int(os.environ.get("BRIEFS_PER_DAY") or 2)  # about 7 minutes of audio a day on average
+CLAUDE_MODEL = os.environ.get("CLAUDE_MODEL") or ""  # empty = your plan's default model
+BRIEFS_PER_DAY = int(os.environ.get("BRIEFS_PER_DAY") or 4)  # about 15 minutes of audio a day on average
 REPO = os.environ.get("GITHUB_REPOSITORY", "you/gap-reader")
 OWNER, NAME = REPO.split("/", 1)
 SITE = os.environ.get("SITE_URL") or f"https://{OWNER.lower()}.github.io/{NAME}/"
 AUDIO_BASE = f"https://github.com/{REPO}/releases/download/audio/"
-ELEVEN = "https://api.elevenlabs.io/v1"
-MP3_FORMAT = "mp3_44100_128"  # 128 kbps, used to work out episode length
+VOICE = os.environ.get("VOICE") or "en-US-AndrewMultilingualNeural"
+VOICE_RATE = os.environ.get("VOICE_RATE") or "-4%"  # a touch slower than default, easier to follow while driving
+BITRATE = 48000  # edge-tts MP3 is 48 kbps, used to work out episode length
 
 LISTENER = (
     "The listener is a self-taught builder who makes AI agents and is starting an AI automation "
@@ -138,22 +140,15 @@ def plan_day(state, n):
 
 
 # ---------- writing (Claude) ----------
-def brief_prompt(item, avoid, today, use_tags):
+def brief_prompt(item, avoid, today):
     since = (today - dt.timedelta(days=365)).isoformat()
     words = item["minutes"] * 150
     when = (
         f"It MUST be about something published or announced between {since} and {today.isoformat()}. "
-        "Search the web first to find it, and check the date. Prefer primary sources (the paper, the lab's post, "
-        "the filing) over commentary."
+        "Use WebSearch first to find it, and check the date. Prefer primary sources (the paper, the lab's post, "
+        "the filing) over commentary; use WebFetch to read the source if you need detail."
         if item["era"] == "current"
-        else "This is a history piece: a landmark older work or event. Use search to confirm names, dates and facts."
-    )
-    tags = (
-        "You may start a sentence with ONE ElevenLabs audio tag where a narrator would naturally react, at most one "
-        "per paragraph, for example [curious], [thoughtful], [excited], [amused], [serious], [pauses]. Never use square "
-        "brackets for anything else."
-        if use_tags
-        else "Do not use square brackets."
+        else "This is a history piece: a landmark older work or event. Use WebSearch to confirm names, dates and facts."
     )
     return f"""You write "Gap Reader", short audio briefs read by a warm male audiobook narrator.
 {LISTENER}
@@ -164,45 +159,35 @@ Do not repeat these recent topics: {avoid or 'none'}.
 
 The script:
 - About {words} words. Written for the ear like a great audiobook or radio essay: warm, conversational, varied rhythm,
-  natural transitions ("Here's the twist.", "So what did they actually find?").
+  natural transitions ("Here's the twist.", "So what did they actually find?"). Use commas, dashes and short
+  sentences to give the narrator natural pauses and emphasis.
 - Open with a concrete hook (a story, a puzzle, a number that surprises), then the core idea, how they know it,
   and why it matters now. Where it fits naturally, say what it means for someone building AI systems or a business.
 - Define every piece of jargon in the same sentence it appears.
-- No lists, markdown, parentheses, URLs, abbreviations or symbols. Write numbers and formulas the way you would say them.
+- No lists, markdown, parentheses, brackets, URLs, abbreviations or symbols. Write numbers and formulas the way you would say them.
 - End with one sentence starting "The takeaway:" and then one open question starting "Something to think about:".
-- {tags}
 - Never invent a source, quote, number or date. If search can't confirm something, leave it out.
 
-Reply with ONLY this JSON, nothing before or after:
+Your final reply must be ONLY this JSON, nothing before or after:
 {{"title": "short catchy title", "published": "YYYY-MM-DD or YYYY-MM of the main source",
  "sources": [{{"title": "source title", "url": "https://..."}}],
  "summary": "two plain sentences for the show notes", "script": "the full narration, paragraphs separated by blank lines"}}"""
 
 
-def write_brief(client, item, avoid, today, use_tags):
-    import anthropic
-
-    tools = [{"type": "web_search_20260209", "name": "web_search", "max_uses": 6}]
-    messages = [{"role": "user", "content": brief_prompt(item, avoid, today, use_tags)}]
-    for _ in range(6):  # resume a long search turn the server paused
-        with client.beta.messages.stream(
-            model=CLAUDE_MODEL,
-            max_tokens=32000,
-            output_config={"effort": "medium"},
-            tools=tools,
-            messages=messages,
-            betas=["server-side-fallback-2026-07-01"],
-            fallbacks="default",
-        ) as stream:
-            resp = stream.get_final_message()
-        if resp.stop_reason != "pause_turn":
-            break
-        messages = [messages[0], {"role": "assistant", "content": resp.content}]
-    if resp.stop_reason == "refusal":
-        raise RuntimeError("Claude declined this topic")
-    if resp.stop_reason == "max_tokens":
-        raise RuntimeError("the reply was cut off")
-    text = "".join(b.text for b in resp.content if getattr(b, "type", "") == "text")
+def write_brief(item, avoid, today):
+    """Runs Claude Code in print mode. It signs in with CLAUDE_CODE_OAUTH_TOKEN (your Claude plan) and
+    may only search and read the web: no shell, no file access."""
+    cmd = ["claude", "-p", brief_prompt(item, avoid, today), "--output-format", "json",
+           "--allowedTools", "WebSearch,WebFetch", "--max-turns", "25"]
+    if CLAUDE_MODEL:
+        cmd += ["--model", CLAUDE_MODEL]
+    run = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", timeout=900)
+    if run.returncode != 0:
+        raise RuntimeError(f"Claude Code exited {run.returncode}: {(run.stderr or run.stdout)[-400:]}")
+    out = json.loads(run.stdout)
+    if out.get("is_error"):
+        raise RuntimeError(f"Claude Code reported an error: {str(out.get('result'))[:300]}")
+    text = out.get("result") or ""
     m = re.search(r"\{.*\}", text, re.S)
     if not m:
         raise RuntimeError("no JSON in the reply")
@@ -213,88 +198,21 @@ def write_brief(client, item, avoid, today, use_tags):
     return data
 
 
-# ---------- narration (ElevenLabs) ----------
-def eleven_headers():
-    return {"xi-api-key": os.environ["ELEVENLABS_API_KEY"], "Content-Type": "application/json"}
+# ---------- narration (free Microsoft neural voice) ----------
+def narrate(script, path):
+    import edge_tts
 
-
-def pick_model():
-    """Most expressive model this account offers: Eleven v3 (reacts with audio tags), then v4, then Multilingual v2."""
-    if os.environ.get("ELEVEN_MODEL"):
-        return os.environ["ELEVEN_MODEL"]
-    r = requests.get(f"{ELEVEN}/models", headers=eleven_headers(), timeout=30)
-    r.raise_for_status()
-    ids = [m.get("model_id", "") for m in r.json() if m.get("can_do_text_to_speech", True)]
-    for want in (r"^eleven_v3$", r"^eleven_v4$", r"^eleven_v4(?!.*turbo)", r"^eleven_multilingual_v2$"):
-        for i in ids:
-            if re.search(want, i):
-                return i
-    return "eleven_multilingual_v2"
-
-
-def pick_voice(state):
-    """A warm male narrator from the premade voices: Brian, then George, then any male narration voice."""
-    if os.environ.get("ELEVEN_VOICE_ID"):
-        return os.environ["ELEVEN_VOICE_ID"]
-    if state.get("voice"):
-        return state["voice"]
-    r = requests.get(f"{ELEVEN}/voices", headers=eleven_headers(), timeout=30)
-    r.raise_for_status()
-    voices = r.json().get("voices", [])
-    def male(v):
-        return (v.get("labels") or {}).get("gender") == "male"
-    for name in ("Brian", "George", "Daniel", "Bill", "Chris"):
-        for v in voices:
-            if v.get("name", "").split(" ")[0] == name:
-                state["voice"] = v["voice_id"]
-                return v["voice_id"]
-    for v in voices:
-        labels = v.get("labels") or {}
-        if male(v) and re.search(r"narrat|audiobook|storytell", json.dumps(labels).lower() + v.get("description", "").lower()):
-            state["voice"] = v["voice_id"]
-            return v["voice_id"]
-    for v in voices:
-        if male(v):
-            state["voice"] = v["voice_id"]
-            return v["voice_id"]
-    raise RuntimeError("no male voice found in this ElevenLabs account; set ELEVEN_VOICE_ID")
-
-
-def chunks(script, limit=4000):
-    out, cur = [], ""
-    for para in [p.strip() for p in script.split("\n\n") if p.strip()]:
-        if cur and len(cur) + len(para) + 2 > limit:
-            out.append(cur)
-            cur = ""
-        cur = f"{cur}\n\n{para}" if cur else para
-    if cur:
-        out.append(cur)
-    return out
-
-
-def narrate(script, voice, model):
-    settings = (
-        {"stability": 0.5, "similarity_boost": 0.75}  # v3 takes 0 / 0.5 / 1; 0.5 is "natural"
-        if "v3" in model
-        else {"stability": 0.4, "similarity_boost": 0.75, "style": 0.3, "use_speaker_boost": True, "speed": 1.0}
-    )
-    parts, pieces = [], chunks(script)
-    for i, text in enumerate(pieces):
-        body = {"text": text, "model_id": model, "voice_settings": settings}
-        if i > 0:
-            body["previous_text"] = pieces[i - 1][-800:]
-        if i < len(pieces) - 1:
-            body["next_text"] = pieces[i + 1][:800]
-        url = f"{ELEVEN}/text-to-speech/{voice}?output_format={MP3_FORMAT}"
-        r = requests.post(url, headers=eleven_headers(), json=body, timeout=300)
-        if r.status_code in (400, 422) and ("previous_text" in body or "next_text" in body):
-            body.pop("previous_text", None)
-            body.pop("next_text", None)
-            r = requests.post(url, headers=eleven_headers(), json=body, timeout=300)
-        if r.status_code >= 400:
-            raise RuntimeError(f"ElevenLabs error {r.status_code}: {r.text[:300]}")
-        parts.append(r.content)
-    return b"".join(parts)
+    text = re.sub(r"\[[^\]]{1,30}\]\s*", "", script)
+    async def go():
+        await edge_tts.Communicate(text, VOICE, rate=VOICE_RATE).save(str(path))
+    for attempt in range(3):
+        try:
+            asyncio.run(go())
+            if path.exists() and path.stat().st_size > 1000:
+                return
+        except Exception as e:
+            err = e
+    raise RuntimeError(f"narration failed: {err if 'err' in locals() else 'empty audio'}")
 
 
 # ---------- feed ----------
@@ -389,6 +307,7 @@ def make_cover():
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true", help="fake briefs and silent audio; no paid API calls")
+    ap.add_argument("--voice-test", action="store_true", help="with --dry-run, narrate the fake briefs for real (free)")
     ap.add_argument("--count", type=int, default=BRIEFS_PER_DAY)
     args = ap.parse_args()
 
@@ -399,17 +318,7 @@ def main():
     today = dt.date.today()
     now = dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
 
-    if args.dry_run:
-        client = None
-        model, voice = "eleven_v3", "dry-run"
-    else:
-        import anthropic
-
-        client = anthropic.Anthropic()
-        model = pick_model()
-        voice = pick_voice(state)
-    use_tags = "v3" in model
-    print(f"Narration model {model}, voice {voice}, writing model {CLAUDE_MODEL}")
+    print(f"Voice {VOICE}, writing with Claude Code {CLAUDE_MODEL or '(plan default)'}")
 
     made = 0
     for n, item in enumerate(plan_day(state, args.count), 1):
@@ -422,21 +331,27 @@ def main():
                     "published": today.isoformat(),
                     "sources": [{"title": "Example source", "url": "https://example.com/paper"}],
                     "summary": f"A test episode about {item['kind']}.",
-                    "script": "[curious] This is a test. Nothing here was written by Claude.\n\nThe takeaway: it works.",
+                    "script": "This is a test. Nothing here was written by Claude.\n\nThe takeaway: it works.",
                 }
-                audio = b"\xff\xfb\x90\x00" + b"\x00" * 4000
             else:
-                data = write_brief(client, item, avoid, today, use_tags)
-                audio = narrate(data["script"], voice, model)
+                data = write_brief(item, avoid, today)
         except Exception as e:  # one bad brief shouldn't sink the whole day
             print(f"  skipped {label}: {e}", file=sys.stderr)
             continue
         ep_id = f"{now.strftime('%Y%m%d-%H%M%S')}-{n}"
         fname = f"{ep_id}.mp3"
-        (OUT / fname).write_bytes(audio)
+        try:
+            if args.dry_run and not args.voice_test:
+                (OUT / fname).write_bytes(b"\xff\xfb\x90\x00" + b"\x00" * 4000)
+            else:
+                narrate(data["script"], OUT / fname)
+        except Exception as e:
+            print(f"  skipped {label}: {e}", file=sys.stderr)
+            continue
+        audio_bytes = (OUT / fname).stat().st_size
         state["episodes"].insert(0, {
-            "id": ep_id, "file": fname, "created": now.isoformat(), "bytes": len(audio),
-            "seconds": max(1, round(len(audio) * 8 / 128000)),
+            "id": ep_id, "file": fname, "created": now.isoformat(), "bytes": audio_bytes,
+            "seconds": max(1, round(audio_bytes * 8 / BITRATE)),
             "subject": item["subject"], "era_label": "current" if item["era"] == "current" else "history",
             "title": data["title"].strip(), "published": data.get("published", ""),
             "summary": data.get("summary", "").strip(), "sources": data["sources"][:4],
