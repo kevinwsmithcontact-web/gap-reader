@@ -57,7 +57,11 @@ AUDIENCE = (
 SUBJECTS = {
     "Machine learning": {
         "era": "current",
+        "guide": ("Anthropic's engineering blog, https://www.anthropic.com/engineering, is an excellent source for "
+                  "how AI systems and agents are actually built, tested and run: read the relevant posts there, and "
+                  "balance them with papers and write-ups from other labs and universities."),
         "themes": [
+            "how AI agents are actually engineered, tested and run in practice, from recent lab engineering write-ups and papers",
             "a live research question in machine learning, told through several recent papers that disagree or build on each other",
             "what recent interpretability research says about how large language models work inside",
             "the current debate about scaling, reasoning models and whether they generalize, with the evidence on each side",
@@ -178,7 +182,13 @@ def brief_prompt(item, avoid, today):
     return f"""You write "Gap Reader", long-form audio deep dives read by a warm male audiobook narrator.
 {AUDIENCE}
 
-Today is {today.isoformat()}. Write ONE episode of about {item['minutes']} minutes in the subject
+Write it as a lecture by a truly great professor: one who knows his purpose is for the listener to understand the
+subject deeply and remember it, not to show off what he knows. He builds from the foundations up, motivates every
+idea before explaining it ("why would anyone need this?"), anticipates where people get confused and clears it up,
+uses vivid examples and analogies, asks the listener questions and pauses to let them think, ties each part back to
+the big picture, and loves his subject so much that it shows. Rigorous, but never dry.
+
+Today is {today.isoformat()}. Write ONE episode of at least {item['minutes']} minutes in the subject
 "{item['subject']}" about {item['kind']}. Choose one specific, interesting angle within that.
 {guide}
 {when}
@@ -212,7 +222,8 @@ Human touch:
   assume what the listener does for a living.
 
 The script:
-- About {words} words, or longer if the subject needs it. Write the whole length; do not stop early or summarize to save space.
+- At least {words} words, with no upper limit: take as long as the subject needs to be truly understood. Write
+  the whole length; never stop early, skip steps or summarize to save space.
 - Built for the ear like a great narrative podcast: warm, conversational, varied rhythm, natural transitions
   ("Here's the twist.", "So what did they actually find?"). Commas, dashes and short sentences give the narrator pauses.
 - Structure: a concrete cold open (a story, a puzzle, a surprising number); then tell the listener the question and
