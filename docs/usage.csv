@@ -1,0 +1,5 @@
+date,week,episode_id,subject,minutes,title,status,input_tokens,output_tokens,cache_write_tokens,cache_read_tokens,total_tokens,est_cost_usd,turns,seconds,note
+2026-12-06,2026-W49,20261206-101338-1,AI engineering,2,The Garden Hose Idea,made,8,1407,8767,49541,59723,0.0662,3,19,
+2026-12-06,2026-W49,20261206-101338-2,Finance,10,The Bidding War for Warner Bros.,made,10,2810,9003,73305,85128,0.0955,4,36,
+2026-12-06,2026-W49,20261206-101338-3,AI engineering,10,"Three Small Changes, One Big Mystery",made,10,3102,11091,75491,89694,0.1086,5,44,
+2026-12-06,2026-W49,20261206-101338-4,Machine learning,2,The Memo That Sat in a Drawer,made,8,1447,6988,51924,60367,0.0596,3,18,
