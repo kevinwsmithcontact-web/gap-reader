@@ -327,6 +327,9 @@ def build_feed(state):
             + (f"<p>Sources:</p><ul>{sources}</ul>" if sources else "")
             + f'<p><a href="{x(ask_link(ep))}">Ask Claude about this episode</a> (opens the Claude app; tap the voice button to talk)</p>'
         )
+        paragraphs = [para.strip() for para in re.split(r"\n\s*\n", ep.get("script", "")) if para.strip()]
+        transcript = ("<h3>Full transcript</h3>" + "".join(f"<p>{x(para)}</p>" for para in paragraphs)
+                      if paragraphs else "")
         secs = ep["seconds"]
         items.append(f"""  <item>
    <title>{x(ep['title'])}</title>
@@ -336,7 +339,7 @@ def build_feed(state):
    <itunes:duration>{secs // 60}:{secs % 60:02d}</itunes:duration>
    <itunes:summary>Subject: {x(ep['subject'])}. {x(ep['summary'])}</itunes:summary>
    <description><![CDATA[{notes}]]></description>
-   <content:encoded><![CDATA[{notes}]]></content:encoded>
+   <content:encoded><![CDATA[{notes}{transcript}]]></content:encoded>
   </item>""")
     feed = f"""<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:content="http://purl.org/rss/1.0/modules/content/">
