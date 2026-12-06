@@ -1,9 +1,9 @@
 """Gap Reader: writes today's audio briefs and rebuilds the podcast feed.
 
 Each run:
-  1. picks a random mix of subjects (no fixed rotation, never the same subject twice in a row)
-  2. has Claude Code (on your Claude subscription, no API bill) search the web and write a spoken
-     brief for each one (mostly things published in the last 12 months, about 1 in 5 a history piece)
+  1. takes the next subjects in an even rotation (machine learning, game theory, history, finance, crypto)
+  2. has Claude Code (on your Claude subscription, no API bill) research several papers and sources and
+     write a 20 to 30 minute deep dive for each one (current work from the last 12 months; history has no limit)
   3. narrates it as an MP3 with a free Microsoft neural voice (edge-tts, no account needed)
   4. rewrites docs/feed.xml and docs/episodes.json
   5. adds each brief's token use and estimated API cost to docs/usage.csv (monitoring only)
@@ -34,7 +34,7 @@ USAGE_LOG = DOCS / "usage.csv"  # monitoring only: one row per brief, kept forev
 USAGE_SUMMARY = DOCS / "usage-summary.csv"  # rebuilt each run: totals per day, per week and all time
 
 CLAUDE_MODEL = os.environ.get("CLAUDE_MODEL") or ""  # empty = your plan's default model
-BRIEFS_PER_DAY = int(os.environ.get("BRIEFS_PER_DAY") or 4)  # about 15 minutes of audio a day on average
+EPISODES_PER_DAY = int(os.environ.get("EPISODES_PER_DAY") or 2)  # two deep dives, about 50 minutes of audio a day
 REPO = os.environ.get("GITHUB_REPOSITORY", "you/gap-reader")
 OWNER, NAME = REPO.split("/", 1)
 SITE = os.environ.get("SITE_URL") or f"https://{OWNER.lower()}.github.io/{NAME}/"
@@ -50,60 +50,62 @@ LISTENER = (
     "actually work and what is new, not hype."
 )
 
-# weight = how often the subject comes up; current = topics from the last 12 months; history = classics
+# Even rotation: subjects take turns in this order, so each one comes up equally often.
+# "current" subjects must center on work from the last 12 months; "history" has no date limit.
+# Each run picks one theme at random from the subject's list.
 SUBJECTS = {
     "Machine learning": {
-        "weight": 1.2,
-        "current": [
-            "a notable machine learning research paper from the past year (arXiv, NeurIPS, ICML, ICLR)",
-            "a major model release from the past year and what is technically new about it",
-            "a benchmark or evaluation result from the past year that changed what people believe",
-            "a past-year finding about how large language models work inside (interpretability, scaling, reasoning)",
+        "era": "current",
+        "themes": [
+            "a live research question in machine learning, told through several recent papers that disagree or build on each other",
+            "what recent interpretability research says about how large language models work inside",
+            "the current debate about scaling, reasoning models and whether they generalize, with the evidence on each side",
+            "a recent shift in how models are trained or post-trained, and the papers behind it",
+            "what recent benchmark and evaluation results really show, and where they mislead",
         ],
-        "history": ["a landmark machine learning paper and why it still matters", "a classic algorithm and its origin story"],
-    },
-    "AI engineering": {
-        "weight": 1.2,
-        "current": [
-            "a practical agent-building technique or design pattern published in the past year",
-            "an engineering write-up from an AI lab or company in the past year about building with LLMs",
-            "a past-year development in agent tooling, protocols, or evaluation frameworks",
-            "a past-year production AI failure or postmortem and the lesson for builders",
-            "a past-year technique for cutting inference cost or latency",
-        ],
-        "history": ["a classic software or systems idea that explains how modern AI apps are built"],
-    },
-    "Finance": {
-        "weight": 1.2,
-        "current": [
-            "a market or macroeconomic event from the past year and the economics behind it",
-            "a finance or economics research paper from the past year",
-            "a big corporate deal, earnings story, or bankruptcy from the past year, explained",
-            "how AI changed a part of finance or markets in the past year",
-        ],
-        "history": ["a landmark finance paper or idea", "a famous financial crisis and what caused it"],
     },
     "Game theory": {
-        "weight": 0.8,
-        "current": [
-            "a real strategic situation from the past year (trade, tariffs, auctions, elections, AI lab competition) seen through game theory",
-            "a game theory or mechanism design paper from the past year",
-            "past-year research on AI agents negotiating, cooperating, or playing games",
+        "era": "current",
+        "themes": [
+            "a real strategic situation from the past year (trade, tariffs, auctions, elections, AI lab competition) analyzed with game theory, using recent papers",
+            "recent mechanism design research and the real systems it shapes (auctions, matching markets, blockchains)",
+            "recent research on AI agents bargaining, cooperating, colluding or playing games against each other",
+            "a classic game theory idea that recent work has overturned, refined or put to a new use",
         ],
-        "history": ["a classic game and its equilibrium, told through a real story", "a famous auction or bargaining result"],
     },
-    "Philosophy": {
-        "weight": 0.8,
-        "current": [
-            "a live debate from the past year in AI ethics or philosophy of mind",
-            "a philosophy paper or book from the past year",
-            "a classic philosophical idea applied to a news story from the past year",
+    "History": {
+        "era": "history",
+        "themes": [
+            "a turning point in the history of science or technology, and what historians now argue about it",
+            "an empire, war or revolution examined through competing explanations of why it happened",
+            "the history of money, banking or a financial crisis, and what its lessons do and don't predict",
+            "the history of an idea (probability, computing, cryptography, markets, the scientific method) and the people who fought over it",
+            "a historical episode that recent scholarship or newly found sources have reinterpreted",
         ],
-        "history": ["a famous thought experiment", "a key idea from Nietzsche, Rand, the Stoics, or another major thinker"],
+    },
+    "Finance": {
+        "era": "current",
+        "themes": [
+            "a major market or macroeconomic development from the past year and the competing economic explanations for it",
+            "a live debate in finance research from the past year, told through several papers",
+            "how AI is changing a part of finance or markets, with the research and real evidence",
+            "a big corporate deal, failure or regulatory change from the past year, and the economics underneath",
+        ],
+    },
+    "Crypto": {
+        "era": "current",
+        "themes": [
+            "the cryptography behind a cryptocurrency system (hash functions, digital signatures, elliptic curves), explained from first principles, plus recent developments",
+            "zero-knowledge proofs: how they work, recent research and where they are used",
+            "post-quantum cryptography and what quantum computers would and would not break in blockchains, with recent work",
+            "how blockchain consensus works (proof of work, proof of stake, finality), recent research and known attacks",
+            "a recent technical exploit, protocol upgrade or research result in crypto, explained at the level of the code and math",
+            "maximal extractable value, rollups or another current blockchain scaling and incentive problem, and the research around it",
+        ],
     },
 }
-LENGTHS = [(1, 0.15), (2, 0.35), (4, 0.35), (10, 0.15)]  # minutes, chance
-HISTORY_SHARE = 0.2
+MINUTES = (20, 30)  # each episode is a random length in this range
+WORDS_PER_MINUTE = 145  # spoken pace at the default slightly slow voice rate
 
 
 # ---------- state ----------
@@ -119,62 +121,77 @@ def save_state(state):
 
 
 # ---------- picking ----------
-def weighted(pairs):
-    total = sum(w for _, w in pairs)
-    r = random.random() * total
-    for item, w in pairs:
-        r -= w
-        if r <= 0:
-            return item
-    return pairs[-1][0]
-
-
 def plan_day(state, n):
-    last = state["episodes"][0]["subject"] if state["episodes"] else None
+    """Takes the next n subjects in rotation, starting after the newest episode's subject."""
+    order = list(SUBJECTS)
+    last = next((e["subject"] for e in state["episodes"] if e["subject"] in SUBJECTS), None)
+    start = order.index(last) + 1 if last else 0
     plan = []
-    for _ in range(n):
-        options = [(s, cfg["weight"]) for s, cfg in SUBJECTS.items() if s != last]
-        subject = weighted(options)
-        era = "history" if random.random() < HISTORY_SHARE else "current"
-        kind = random.choice(SUBJECTS[subject][era])
-        plan.append({"subject": subject, "era": era, "kind": kind, "minutes": weighted(LENGTHS)})
-        last = subject
+    for i in range(n):
+        subject = order[(start + i) % len(order)]
+        cfg = SUBJECTS[subject]
+        plan.append({"subject": subject, "era": cfg["era"], "kind": random.choice(cfg["themes"]),
+                     "minutes": random.randint(*MINUTES)})
     return plan
 
 
 # ---------- writing (Claude) ----------
 def brief_prompt(item, avoid, today):
     since = (today - dt.timedelta(days=365)).isoformat()
-    words = item["minutes"] * 150
+    words = item["minutes"] * WORDS_PER_MINUTE
     when = (
-        f"It MUST be about something published or announced between {since} and {today.isoformat()}. "
-        "Use WebSearch first to find it, and check the date. Prefer primary sources (the paper, the lab's post, "
-        "the filing) over commentary; use WebFetch to read the source if you need detail."
+        f"Center it on work published or announced between {since} and {today.isoformat()}: at least three of the "
+        "sources must be from that window, and check every date. Older foundational papers are welcome as background. "
+        "Prefer primary sources (the papers themselves, the lab's post, the filing, the protocol spec) over commentary."
         if item["era"] == "current"
-        else "This is a history piece: a landmark older work or event. Use WebSearch to confirm names, dates and facts."
+        else "This is a history episode. Use primary sources and serious scholarship, and include where historians "
+        "disagree. If there is recent scholarship or newly found evidence on it, bring that in."
     )
-    return f"""You write "Gap Reader", short audio briefs read by a warm male audiobook narrator.
+    return f"""You write "Gap Reader", long-form audio deep dives read by a warm male audiobook narrator.
 {LISTENER}
 
-Today is {today.isoformat()}. Write ONE brief in the subject "{item['subject']}" about {item['kind']}.
+Today is {today.isoformat()}. Write ONE episode of about {item['minutes']} minutes in the subject
+"{item['subject']}" about {item['kind']}. Choose one specific, interesting angle within that.
 {when}
 Do not repeat these recent topics: {avoid or 'none'}.
 
+Research first, and take your time: thorough research matters more than speed. Run many searches from different
+angles, then use WebFetch to actually read at least six sources in full, including at least three research papers
+(for history: serious scholarship or primary documents). Read past the abstract: the methods, the results tables,
+the limitations section, the follow-up papers and replies that cite or challenge it. Understand the details, the
+evidence and the weaknesses before you write.
+
+Aim for depth a listener won't get from headlines or a typical explainer: the detail in the methods or appendix
+that changes how to read the result, the lesser-known follow-up or failed replication, the surprising number, the
+assumption everyone skips, the history of how the idea actually developed. Skip the widely repeated take, or
+mention it only to go beyond it.
+
+What makes it good: nuance, not a summary.
+- Go into multiple papers or sources and how they relate: who built on whom, who disagrees, what the evidence
+  actually shows, how strong it is and what it leaves open. Name the authors or institutions and say roughly when.
+- Explain the mechanism: how the thing actually works, step by step, so a smart non-expert really gets it.
+- Steelman the competing views before weighing them. Say plainly what is known, what is contested and what is unknown.
+- Go up a level into the abstract: the deeper idea underneath, what it says about knowledge, incentives, power or
+  human nature, and how it connects to other fields (machine learning, game theory, history, finance, cryptography, philosophy).
+- Where it fits naturally, what it means for someone building AI systems or running a business. Don't force it.
+
 The script:
-- About {words} words. Written for the ear like a great audiobook or radio essay: warm, conversational, varied rhythm,
-  natural transitions ("Here's the twist.", "So what did they actually find?"). Use commas, dashes and short
-  sentences to give the narrator natural pauses and emphasis.
-- Open with a concrete hook (a story, a puzzle, a number that surprises), then the core idea, how they know it,
-  and why it matters now. Where it fits naturally, say what it means for someone building AI systems or a business.
-- Define every piece of jargon in the same sentence it appears.
-- No lists, markdown, parentheses, brackets, URLs, abbreviations or symbols. Write numbers and formulas the way you would say them.
+- About {words} words. Write the whole length; do not stop early or summarize to save space.
+- Built for the ear like a great narrative podcast: warm, conversational, varied rhythm, natural transitions
+  ("Here's the twist.", "So what did they actually find?"). Commas, dashes and short sentences give the narrator pauses.
+- Structure: a concrete cold open (a story, a puzzle, a surprising number); then tell the listener the question and
+  the road map ("We'll go in three parts."); then four to six segments, each built around a source or a step of the
+  argument, with a spoken signpost at each turn; then where the experts disagree; then the bigger picture; then a
+  short spoken recap of the three things to remember.
+- Define every piece of jargon in the same sentence it appears, and recap key terms when they come back later.
+- No lists, markdown, headings, parentheses, brackets, URLs, abbreviations or symbols. Write numbers and formulas the way you would say them.
 - End with one sentence starting "The takeaway:" and then one open question starting "Something to think about:".
 - Never invent a source, quote, number or date. If search can't confirm something, leave it out.
 
 Your final reply must be ONLY this JSON, nothing before or after:
-{{"title": "short catchy title", "published": "YYYY-MM-DD or YYYY-MM of the main source",
- "sources": [{{"title": "source title", "url": "https://..."}}],
- "summary": "two plain sentences for the show notes", "script": "the full narration, paragraphs separated by blank lines"}}"""
+{{"title": "short catchy title", "published": "YYYY-MM-DD or YYYY-MM of the newest main source",
+ "sources": [{{"title": "source title", "url": "https://..."}}, "...every source you read, papers first"],
+ "summary": "three plain sentences for the show notes", "script": "the full narration, paragraphs separated by blank lines"}}"""
 
 
 def read_usage(out):
@@ -191,35 +208,73 @@ def read_usage(out):
     }
 
 
-def write_brief(item, avoid, today, meter):
+def run_claude(prompt, meter, resume=None):
     """Runs Claude Code in print mode. It signs in with CLAUDE_CODE_OAUTH_TOKEN (your Claude plan) and
-    may only search and read the web: no shell, no file access. Fills `meter` with the usage as soon as
+    may only search and read the web: no shell, no file access. Adds the usage to `meter` as soon as
     the reply arrives, so a brief that fails afterwards is still counted."""
-    cmd = ["claude", "-p", brief_prompt(item, avoid, today), "--output-format", "json",
-           "--allowedTools", "WebSearch,WebFetch", "--max-turns", "25"]
+    cmd = ["claude", "-p", prompt, "--output-format", "json",
+           "--allowedTools", "WebSearch,WebFetch", "--max-turns", "40"]
+    if resume:
+        cmd += ["--resume", resume]
     if CLAUDE_MODEL:
         cmd += ["--model", CLAUDE_MODEL]
-    run = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", timeout=900)
+    run = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", timeout=2400)
     try:
         out = json.loads(run.stdout)
     except ValueError:
         out = None
     if isinstance(out, dict):
-        meter.update(read_usage(out))
+        for k, v in read_usage(out).items():
+            meter[k] = meter.get(k, 0) + v
     if run.returncode != 0:
         raise RuntimeError(f"Claude Code exited {run.returncode}: {(run.stderr or run.stdout)[-400:]}")
     if not isinstance(out, dict):
         raise RuntimeError("Claude Code's reply wasn't JSON")
     if out.get("is_error"):
         raise RuntimeError(f"Claude Code reported an error: {str(out.get('result'))[:300]}")
-    text = out.get("result") or ""
-    m = re.search(r"\{.*\}", text, re.S)
+    return out
+
+
+def parse_episode(out):
+    m = re.search(r"\{.*\}", out.get("result") or "", re.S)
     if not m:
         raise RuntimeError("no JSON in the reply")
     data = json.loads(m.group(0))
     if not data.get("script") or not data.get("title"):
         raise RuntimeError("the reply was missing the title or script")
-    data["sources"] = [s for s in data.get("sources", []) if str(s.get("url", "")).startswith("https://")]
+    return data
+
+
+def write_brief(item, avoid, today, meter):
+    """Two passes: Claude researches and drafts, then (same session, sources still in mind) re-checks
+    every claim against the sources, digs further where the draft is thin, and fixes length."""
+    out = run_claude(brief_prompt(item, avoid, today), meter)
+    data = parse_episode(out)
+    target = item["minutes"] * WORDS_PER_MINUTE
+    words = len(data["script"].split())
+    sources = len([x for x in data.get("sources", []) if isinstance(x, dict)])
+    if out.get("session_id"):
+        todo = []
+        if words < 0.85 * target:
+            todo.append(f"The script is {words} words but needs about {target}; rewrite it at full length.")
+        if sources < 6:
+            todo.append(f"You list only {sources} sources; research further and read at least {6 - sources} more, "
+                        "including research papers, and use what you learn.")
+        print(f"  draft: {words} of {target} words, {sources} sources; running the review pass")
+        review = ("Now review your draft as a demanding expert editor and fact-checker. "
+                  + " ".join(todo) + " Re-open your sources and check every name, number, date, quote and claim; "
+                  "fix or cut anything you can't confirm. Find the two thinnest or most generic parts and replace "
+                  "them with deeper, less commonly known detail from the papers: methods, limitations, follow-ups, "
+                  "disagreements. Keep every rule from before. Reply with ONLY the same JSON format, with the "
+                  "complete final script and the full source list.")
+        try:
+            final = parse_episode(run_claude(review, meter, resume=out["session_id"]))
+            if len(final["script"].split()) >= 0.8 * words:  # guard against a review that truncates the script
+                data = final
+        except Exception as e:  # keep the draft rather than lose the episode
+            print(f"  review pass failed, keeping the draft: {e}", file=sys.stderr)
+    data["sources"] = [x for x in data.get("sources", [])
+                       if isinstance(x, dict) and str(x.get("url", "")).startswith("https://")]
     return data
 
 
@@ -247,7 +302,7 @@ def strip_tags(s):
 
 def ask_link(ep):
     prompt = (
-        f'I just listened to a short audio brief called "{ep["title"]}" ({ep["subject"]}). '
+        f'I just listened to an audio deep dive called "{ep["title"]}" ({ep["subject"]}). '
         f"Summary: {ep['summary']} "
         + (f"Main source: {ep['sources'][0]['title']} {ep['sources'][0]['url']}. " if ep["sources"] else "")
         + "Be my tutor: ask me what I took away from it first, then answer my questions about it. "
@@ -266,8 +321,9 @@ def build_feed(state):
     for ep in state["episodes"]:
         sources = "".join(f'<li><a href="{x(s["url"])}">{x(s["title"])}</a></li>' for s in ep["sources"])
         notes = (
+            f"<p><b>Subject: {x(ep['subject'])}</b></p>"
             f"<p>{x(ep['summary'])}</p>"
-            f"<p><b>{x(ep['subject'])}</b> · {x(ep.get('era_label', ''))} · source from {x(ep.get('published', ''))}</p>"
+            f"<p>{x(ep.get('era_label', ''))} · newest source from {x(ep.get('published', ''))}</p>"
             + (f"<p>Sources:</p><ul>{sources}</ul>" if sources else "")
             + f'<p><a href="{x(ask_link(ep))}">Ask Claude about this episode</a> (opens the Claude app; tap the voice button to talk)</p>'
         )
@@ -278,7 +334,7 @@ def build_feed(state):
    <pubDate>{rfc822(ep['created'])}</pubDate>
    <enclosure url="{x(AUDIO_BASE + ep['file'])}" length="{ep['bytes']}" type="audio/mpeg"/>
    <itunes:duration>{secs // 60}:{secs % 60:02d}</itunes:duration>
-   <itunes:summary>{x(ep['summary'])}</itunes:summary>
+   <itunes:summary>Subject: {x(ep['subject'])}. {x(ep['summary'])}</itunes:summary>
    <description><![CDATA[{notes}]]></description>
    <content:encoded><![CDATA[{notes}]]></content:encoded>
   </item>""")
@@ -288,9 +344,9 @@ def build_feed(state):
   <title>Gap Reader</title>
   <link>{x(SITE)}</link>
   <language>en-us</language>
-  <description>Short, current briefs on machine learning, AI engineering, finance, game theory and philosophy. New episodes every morning.</description>
+  <description>Deep dives of 20 to 30 minutes on machine learning, game theory, history, finance and the cryptography behind crypto. Two new episodes every morning.</description>
   <itunes:author>Gap Reader</itunes:author>
-  <itunes:summary>Short, current briefs on machine learning, AI engineering, finance, game theory and philosophy.</itunes:summary>
+  <itunes:summary>Deep dives on machine learning, game theory, history, finance and the cryptography behind crypto.</itunes:summary>
   <itunes:image href="{x(SITE)}cover.png"/>
   <itunes:explicit>false</itunes:explicit>
   <itunes:block>Yes</itunes:block>
@@ -389,7 +445,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true", help="fake briefs and silent audio; no paid API calls")
     ap.add_argument("--voice-test", action="store_true", help="with --dry-run, narrate the fake briefs for real (free)")
-    ap.add_argument("--count", type=int, default=BRIEFS_PER_DAY)
+    ap.add_argument("--count", type=int, default=EPISODES_PER_DAY)
     args = ap.parse_args()
 
     DOCS.mkdir(exist_ok=True)
@@ -442,7 +498,7 @@ def main():
             "seconds": max(1, round(audio_bytes * 8 / BITRATE)),
             "subject": item["subject"], "era_label": "current" if item["era"] == "current" else "history",
             "title": data["title"].strip(), "published": data.get("published", ""),
-            "summary": data.get("summary", "").strip(), "sources": data["sources"][:4],
+            "summary": data.get("summary", "").strip(), "sources": data["sources"][:8],
             "script": strip_tags(data["script"]),
         })
         made += 1
