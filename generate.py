@@ -1,9 +1,9 @@
 """Gap Reader: writes today's audio briefs and rebuilds the podcast feed.
 
 Each run:
-  1. takes the next subjects in an even rotation (machine learning, game theory, history, finance, crypto)
+  1. takes the next subjects in an even rotation (machine learning, game theory, US history, finance, crypto, uncommon men)
   2. has Claude Code (on your Claude subscription, no API bill) research several papers and sources and
-     write a 20 to 30 minute deep dive for each one (current work from the last 12 months; history has no limit)
+     write a deep dive of 20 minutes or more for each one
   3. narrates it as an MP3 with a free Microsoft neural voice (edge-tts, no account needed)
   4. rewrites docs/feed.xml and docs/episodes.json
   5. adds each brief's token use and estimated API cost to docs/usage.csv (monitoring only)
@@ -34,7 +34,7 @@ USAGE_LOG = DOCS / "usage.csv"  # monitoring only: one row per brief, kept forev
 USAGE_SUMMARY = DOCS / "usage-summary.csv"  # rebuilt each run: totals per day, per week and all time
 
 CLAUDE_MODEL = os.environ.get("CLAUDE_MODEL") or ""  # empty = your plan's default model
-EPISODES_PER_DAY = int(os.environ.get("EPISODES_PER_DAY") or 2)  # two deep dives, about 50 minutes of audio a day
+EPISODES_PER_DAY = int(os.environ.get("EPISODES_PER_DAY") or 3)  # three deep dives, over an hour of audio a day
 REPO = os.environ.get("GITHUB_REPOSITORY", "you/gap-reader")
 OWNER, NAME = REPO.split("/", 1)
 SITE = os.environ.get("SITE_URL") or f"https://{OWNER.lower()}.github.io/{NAME}/"
@@ -43,16 +43,17 @@ VOICE = os.environ.get("VOICE") or "en-US-AndrewMultilingualNeural"
 VOICE_RATE = os.environ.get("VOICE_RATE") or "-4%"  # a touch slower than default, easier to follow while driving
 BITRATE = 48000  # edge-tts MP3 is 48 kbps, used to work out episode length
 
-LISTENER = (
-    "The listener is a self-taught builder who makes AI agents and is starting an AI automation "
-    "business for small and medium businesses. They listen between gym sets and while driving, so "
-    "every brief must be easy to follow by ear alone. They care about understanding how things "
-    "actually work and what is new, not hype."
+AUDIENCE = (
+    "The audience is curious, intelligent people who are not specialists. They listen to build real knowledge "
+    "across many subjects over time, often while driving or at the gym, so every episode must be easy to follow "
+    "by ear alone. They care about how things actually work and why they matter, not hype. Speak to a general "
+    "listener: never assume who they are, what job they have or what they are building."
 )
 
 # Even rotation: subjects take turns in this order, so each one comes up equally often.
-# "current" subjects must center on work from the last 12 months; "history" has no date limit.
-# Each run picks one theme at random from the subject's list.
+# era: "current" = centered on work from the last 12 months; "history" = no date limit;
+#      "foundations" = teach the basics from zero, any date.
+# guide (optional) = extra instructions for that subject. Each run picks one theme at random.
 SUBJECTS = {
     "Machine learning": {
         "era": "current",
@@ -73,14 +74,16 @@ SUBJECTS = {
             "a classic game theory idea that recent work has overturned, refined or put to a new use",
         ],
     },
-    "History": {
+    "US history": {
         "era": "history",
+        "guide": "Focus on the history of the United States, from the colonial era to the recent past.",
         "themes": [
-            "a turning point in the history of science or technology, and what historians now argue about it",
-            "an empire, war or revolution examined through competing explanations of why it happened",
-            "the history of money, banking or a financial crisis, and what its lessons do and don't predict",
-            "the history of an idea (probability, computing, cryptography, markets, the scientific method) and the people who fought over it",
-            "a historical episode that recent scholarship or newly found sources have reinterpreted",
+            "a turning point in American history examined through competing explanations of why it happened",
+            "a decision by an American leader that changed the country, and what historians argue about it",
+            "the history of American money, banking, industry or a financial panic, and what it does and doesn't teach",
+            "an American war, campaign or crisis told through the people who lived it and the documents they left",
+            "an episode of American history that recent scholarship or newly found sources have reinterpreted",
+            "an American invention, enterprise or frontier and the people who built it against the odds",
         ],
     },
     "Finance": {
@@ -93,14 +96,37 @@ SUBJECTS = {
         ],
     },
     "Crypto": {
-        "era": "current",
+        "era": "foundations",
+        "guide": ("Teach the technology and cryptography behind cryptocurrency from the ground up, never prices or "
+                  "trading. Assume the listener knows nothing about it: build each idea step by step from everyday "
+                  "analogies, and check that every step rests only on what you already explained. Depth comes from "
+                  "really understanding the basics, not from advanced topics. Use the original papers and specs "
+                  "(for example the Bitcoin white paper) as sources, and close with how the idea is used today."),
         "themes": [
-            "the cryptography behind a cryptocurrency system (hash functions, digital signatures, elliptic curves), explained from first principles, plus recent developments",
-            "zero-knowledge proofs: how they work, recent research and where they are used",
-            "post-quantum cryptography and what quantum computers would and would not break in blockchains, with recent work",
-            "how blockchain consensus works (proof of work, proof of stake, finality), recent research and known attacks",
-            "a recent technical exploit, protocol upgrade or research result in crypto, explained at the level of the code and math",
-            "maximal extractable value, rollups or another current blockchain scaling and incentive problem, and the research around it",
+            "what a cryptographic hash function is, how it works and why blockchains depend on it",
+            "public-key cryptography and digital signatures: how you can prove you own something without revealing a secret",
+            "what a blockchain actually is: blocks, chains and why the past is so hard to rewrite",
+            "how a Bitcoin transaction works, from wallet to keys to confirmation",
+            "mining and proof of work: what miners actually do and why it secures the network",
+            "proof of stake: how it differs from proof of work, and the trade-offs",
+            "what a smart contract is, how it runs and why bugs in one can cost millions",
+            "the problem of trust between strangers that cryptocurrency set out to solve, and the earlier attempts that failed",
+        ],
+    },
+    "Uncommon men": {
+        "era": "history",
+        "guide": ("Profile one man, from any century and any country, who achieved something very difficult and held "
+                  "real power or success, but who is not widely covered: think Cesare Borgia, not Napoleon. Tell his "
+                  "life as a story: where he came from, what he wanted, the obstacles, the key decisions and how he "
+                  "made them, his methods, his flaws and failures, and what happened after. Be honest about his dark "
+                  "side as well as his achievements. Put his name in the title."),
+        "themes": [
+            "a statesman, ruler or political operator",
+            "a military commander or strategist",
+            "a builder, industrialist or financier",
+            "an explorer, adventurer or pioneer",
+            "an inventor, scientist or engineer whose work changed how people live",
+            "a self-made man who rose from nothing against heavy odds",
         ],
     },
 }
@@ -139,27 +165,30 @@ def plan_day(state, n):
 def brief_prompt(item, avoid, today):
     since = (today - dt.timedelta(days=365)).isoformat()
     words = item["minutes"] * WORDS_PER_MINUTE
-    when = (
-        f"Center it on work published or announced between {since} and {today.isoformat()}: at least three of the "
-        "sources must be from that window, and check every date. Older foundational papers are welcome as background. "
-        "Prefer primary sources (the papers themselves, the lab's post, the filing, the protocol spec) over commentary."
-        if item["era"] == "current"
-        else "This is a history episode. Use primary sources and serious scholarship, and include where historians "
-        "disagree. If there is recent scholarship or newly found evidence on it, bring that in."
-    )
+    when = {
+        "current": f"Center it on work published or announced between {since} and {today.isoformat()}: at least "
+        "three of the sources must be from that window, and check every date. Older foundational papers are welcome "
+        "as background. Prefer primary sources (the papers themselves, the lab's post, the filing) over commentary.",
+        "history": "This is a history episode. Use primary sources and serious scholarship, and include where "
+        "historians disagree. If there is recent scholarship or newly found evidence on it, bring that in.",
+        "foundations": "This is a foundations episode: sources can be from any date. Prefer the original papers, "
+        "specifications and serious textbooks or lectures over blog posts.",
+    }[item["era"]]
+    guide = SUBJECTS.get(item["subject"], {}).get("guide", "")
     return f"""You write "Gap Reader", long-form audio deep dives read by a warm male audiobook narrator.
-{LISTENER}
+{AUDIENCE}
 
 Today is {today.isoformat()}. Write ONE episode of about {item['minutes']} minutes in the subject
 "{item['subject']}" about {item['kind']}. Choose one specific, interesting angle within that.
+{guide}
 {when}
-Do not repeat these recent topics: {avoid or 'none'}.
+Do not repeat these recent topics or people: {avoid or 'none'}.
 
 Research first, and take your time: thorough research matters more than speed. Run many searches from different
 angles, then use WebFetch to actually read at least six sources in full, including at least three research papers
-(for history: serious scholarship or primary documents). Read past the abstract: the methods, the results tables,
-the limitations section, the follow-up papers and replies that cite or challenge it. Understand the details, the
-evidence and the weaknesses before you write.
+(for history and biography: serious scholarship, biographies or primary documents such as letters and records; for
+foundations: the original papers and specifications). Read closely: the methods, the evidence, the limitations, and
+the later work that builds on it or challenges it. Understand the details, the evidence and the weaknesses before you write.
 
 Aim for depth a listener won't get from headlines or a typical explainer: the detail in the methods or appendix
 that changes how to read the result, the lesser-known follow-up or failed replication, the surprising number, the
@@ -173,10 +202,17 @@ What makes it good: nuance, not a summary.
 - Steelman the competing views before weighing them. Say plainly what is known, what is contested and what is unknown.
 - Go up a level into the abstract: the deeper idea underneath, what it says about knowledge, incentives, power or
   human nature, and how it connects to other fields (machine learning, game theory, history, finance, cryptography, philosophy).
-- Where it fits naturally, what it means for someone building AI systems or running a business. Don't force it.
+
+Human touch:
+- Put people at the center: who they were, what they wanted, what they risked, what they felt when it worked or failed.
+- Set scenes with concrete detail (a place, a year, a room, a moment) and use real quotes from letters, papers or
+  interviews when your sources confirm them.
+- Let the narrator's own curiosity and wonder show, and allow a light touch of humor where it fits naturally.
+- Speak to "you" the listener only in a general way ("imagine you are..."). Never address a particular person or
+  assume what the listener does for a living.
 
 The script:
-- About {words} words. Write the whole length; do not stop early or summarize to save space.
+- About {words} words, or longer if the subject needs it. Write the whole length; do not stop early or summarize to save space.
 - Built for the ear like a great narrative podcast: warm, conversational, varied rhythm, natural transitions
   ("Here's the twist.", "So what did they actually find?"). Commas, dashes and short sentences give the narrator pauses.
 - Structure: a concrete cold open (a story, a puzzle, a surprising number); then tell the listener the question and
@@ -347,9 +383,9 @@ def build_feed(state):
   <title>Gap Reader</title>
   <link>{x(SITE)}</link>
   <language>en-us</language>
-  <description>Deep dives of 20 to 30 minutes on machine learning, game theory, history, finance and the cryptography behind crypto. Two new episodes every morning.</description>
+  <description>Deep dives on machine learning, game theory, US history, finance, how crypto works, and uncommon men who did hard things. Three new episodes every morning.</description>
   <itunes:author>Gap Reader</itunes:author>
-  <itunes:summary>Deep dives on machine learning, game theory, history, finance and the cryptography behind crypto.</itunes:summary>
+  <itunes:summary>Deep dives on machine learning, game theory, US history, finance, how crypto works, and uncommon men who did hard things.</itunes:summary>
   <itunes:image href="{x(SITE)}cover.png"/>
   <itunes:explicit>false</itunes:explicit>
   <itunes:block>Yes</itunes:block>

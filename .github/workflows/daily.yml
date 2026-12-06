@@ -2,7 +2,7 @@ name: Daily briefs
 
 on:
   schedule:
-    - cron: "23 9 * * *"   # every day at 09:23 UTC (early morning in the US)
+    - cron: "23 6 * * *"   # every day at 06:23 UTC = 1:23 AM US Eastern (2:23 AM in summer), done well before 6 AM
   workflow_dispatch:        # lets you run it by hand from the Actions tab
   push:                     # and runs once whenever the episode recipe changes, to hear the result
     branches: [main]
