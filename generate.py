@@ -239,7 +239,7 @@ def parse_episode(out):
     m = re.search(r"\{.*\}", out.get("result") or "", re.S)
     if not m:
         raise RuntimeError("no JSON in the reply")
-    data = json.loads(m.group(0))
+    data = json.loads(m.group(0), strict=False)  # strict=False: allow raw line breaks inside the script text
     if not data.get("script") or not data.get("title"):
         raise RuntimeError("the reply was missing the title or script")
     return data
