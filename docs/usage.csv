@@ -10,3 +10,4 @@ date,week,episode_id,subject,minutes,title,status,input_tokens,output_tokens,cac
 2026-12-07,2026-W50,20261207-080809-1,Uncommon men,23,Koxinga: The Pirate's Son Who Took an Island,made,34,32413,50805,523901,607153,1.2227,36,303,
 2026-12-07,2026-W50,,Machine learning,20,Reading the Mind in Plain English,failed,22,22331,35515,245469,303337,0.7930,19,211,"narration: narration failed: The service closed the connection before sending any audio (close code 1006, received: turn.start, response). This is usually a tem"
 2026-12-07,2026-W50,20261207-080809-3,Game theory,20,The Handshake Nobody Shook,made,20,20908,32757,209511,263196,0.7362,17,202,
+2026-12-07,2026-W50,20261207-131352-1,Machine learning,22,Teaching the Model to Describe Its Own Mind,made,22,25237,39106,305456,369821,0.8444,21,245,
