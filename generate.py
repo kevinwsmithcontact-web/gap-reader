@@ -557,7 +557,11 @@ def main():
                     "script": "This is a test. Nothing here was written by Claude.\n\nThe takeaway: it works.",
                 }
             else:
-                data = write_brief(item, avoid, today, meter)
+                try:
+                    data = write_brief(item, avoid, today, meter)
+                except Exception as e:  # one more try: most failures here are a bad reply, not a lasting problem
+                    print(f"  first attempt at {label} failed, retrying: {e}", file=sys.stderr)
+                    data = write_brief(item, avoid, today, meter)
         except Exception as e:  # one bad brief shouldn't sink the whole day
             print(f"  skipped {label}: {e}", file=sys.stderr)
             usage.append(usage_row(today, item, meter, "failed", note=f"writing: {e}"))
