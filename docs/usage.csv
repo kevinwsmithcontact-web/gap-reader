@@ -7,3 +7,6 @@ date,week,episode_id,subject,minutes,title,status,input_tokens,output_tokens,cac
 2026-12-06,2026-W49,20261206-122223-2,History,20,Ten Thousand a Day,made,28,20107,36523,352212,408870,0.8449,23,231,
 2026-12-06,2026-W49,20261206-140207-1,Finance,23,The Gold Nobody Could Sell,made,26,26201,49532,413248,489007,1.1145,26,273,
 2026-12-06,2026-W49,20261206-140207-2,Crypto,29,The Attack That Should Have Lost Money,made,22,26068,35581,243715,305386,0.8946,20,245,
+2026-12-07,2026-W50,20261207-080809-1,Uncommon men,23,Koxinga: The Pirate's Son Who Took an Island,made,34,32413,50805,523901,607153,1.2227,36,303,
+2026-12-07,2026-W50,,Machine learning,20,Reading the Mind in Plain English,failed,22,22331,35515,245469,303337,0.7930,19,211,"narration: narration failed: The service closed the connection before sending any audio (close code 1006, received: turn.start, response). This is usually a tem"
+2026-12-07,2026-W50,20261207-080809-3,Game theory,20,The Handshake Nobody Shook,made,20,20908,32757,209511,263196,0.7362,17,202,

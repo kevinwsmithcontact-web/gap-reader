@@ -1,4 +1,6 @@
 period,when,briefs_made,briefs_failed,total_tokens,est_cost_usd,est_cost_per_brief_made
 day,2026-12-06,7,1,1716412,3.5557,0.5080
+day,2026-12-07,2,1,1173686,2.7519,1.3760
 week,2026-W49,7,1,1716412,3.5557,0.5080
-all time,total,7,1,1716412,3.5557,0.5080
+week,2026-W50,2,1,1173686,2.7519,1.3760
+all time,total,9,2,2890098,6.3076,0.7008
