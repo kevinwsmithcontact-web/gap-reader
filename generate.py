@@ -19,6 +19,7 @@ import os
 import random
 import re
 import sys
+import time
 import urllib.parse
 from pathlib import Path
 
@@ -154,7 +155,7 @@ def save_state(state):
 def plan_day(state, n):
     """Takes the next n subjects in rotation, starting after the newest episode's subject."""
     order = list(SUBJECTS)
-    last = next((e["subject"] for e in state["episodes"] if e["subject"] in SUBJECTS), None)
+    last = next((e["subject"] for e in state["episodes"] if e["subject"] in SUBJECTS and not e.get("extra")), None)
     start = order.index(last) + 1 if last else 0
     plan = []
     for i in range(n):
@@ -330,16 +331,35 @@ def narrate(script, path):
     import edge_tts
 
     text = re.sub(r"\[[^\]]{1,30}\]\s*", "", script)
-    async def go():
-        await edge_tts.Communicate(text, VOICE, rate=VOICE_RATE).save(str(path))
-    for attempt in range(3):
-        try:
-            asyncio.run(go())
-            if path.exists() and path.stat().st_size > 1000:
-                return
-        except Exception as e:
-            err = e
-    raise RuntimeError(f"narration failed: {err if 'err' in locals() else 'empty audio'}")
+    # Narrate in pieces of a few paragraphs: a dropped connection then costs one piece, not the whole episode.
+    chunks, cur = [], ""
+    for para in [p.strip() for p in re.split(r"\n\s*\n", text) if p.strip()]:
+        if cur and len(cur) + len(para) > 4000:
+            chunks.append(cur)
+            cur = ""
+        cur = f"{cur}\n\n{para}" if cur else para
+    if cur:
+        chunks.append(cur)
+
+    part = path.with_suffix(".part.mp3")
+    async def go(chunk):
+        await edge_tts.Communicate(chunk, VOICE, rate=VOICE_RATE).save(str(part))
+    with open(path, "wb") as whole:
+        for i, chunk in enumerate(chunks, 1):
+            for attempt, wait in enumerate([0, 10, 30, 60, 120, 240]):  # the free service drops connections now and then
+                time.sleep(wait)
+                try:
+                    asyncio.run(go(chunk))
+                    if part.exists() and part.stat().st_size > 1000:
+                        break
+                    err = "empty audio"
+                except Exception as e:
+                    err = e
+            else:
+                part.unlink(missing_ok=True)
+                raise RuntimeError(f"narration failed on piece {i} of {len(chunks)}: {err}")
+            whole.write(part.read_bytes())
+    part.unlink(missing_ok=True)
 
 
 # ---------- feed ----------
@@ -509,7 +529,18 @@ def main():
 
     made = 0
     usage = []  # one row per brief attempted, for docs/usage.csv
-    for n, item in enumerate(plan_day(state, args.count), 1):
+    # A one-off request: docs/extra.json like {"subjects": ["Machine learning"]} makes just those episodes,
+    # outside the rotation, then is deleted so the next run is back to normal.
+    extra_file = DOCS / "extra.json"
+    if extra_file.exists():
+        wanted = [s for s in json.loads(extra_file.read_text(encoding="utf-8")).get("subjects", []) if s in SUBJECTS]
+        extra_file.unlink()
+        plan = [{"subject": s, "era": SUBJECTS[s]["era"], "kind": random.choice(SUBJECTS[s]["themes"]),
+                 "minutes": random.randint(*MINUTES), "extra": True} for s in wanted]
+        print(f"One-off episodes: {', '.join(wanted)}")
+    else:
+        plan = plan_day(state, args.count)
+    for n, item in enumerate(plan, 1):
         avoid = "; ".join(e["title"] for e in state["episodes"][:40])
         label = f"{item['subject']} / {item['era']} / {item['minutes']} min"
         meter = {}
@@ -546,7 +577,7 @@ def main():
         state["episodes"].insert(0, {
             "id": ep_id, "file": fname, "created": now.isoformat(), "bytes": audio_bytes,
             "seconds": max(1, round(audio_bytes * 8 / BITRATE)),
-            "subject": item["subject"], "era_label": "current" if item["era"] == "current" else "history",
+            "subject": item["subject"], "extra": item.get("extra", False), "era_label": "current" if item["era"] == "current" else "history",
             "title": data["title"].strip(), "published": data.get("published", ""),
             "summary": data.get("summary", "").strip(), "sources": data["sources"][:8],
             "script": strip_tags(data["script"]),

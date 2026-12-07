@@ -2,7 +2,7 @@ name: Daily briefs
 
 on:
   schedule:
-    - cron: "23 6 * * *"   # every day at 06:23 UTC = 1:23 AM US Eastern (2:23 AM in summer), done well before 6 AM
+    - cron: "23 4 * * *"   # 04:23 UTC = 11:23 PM US Eastern. GitHub often starts scheduled runs 1-2 hours late, so this leaves room before 6 AM
   workflow_dispatch:        # lets you run it by hand from the Actions tab
   push:                     # and runs once whenever the episode recipe changes, to hear the result
     branches: [main]

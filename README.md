@@ -13,7 +13,7 @@ Claude app with the brief loaded; tap the voice button to talk.
 
 | Piece | How it's free |
 |---|---|
-| Writing + web search | Claude Code runs on **your existing Claude plan** (Pro or Max) through a sign-in token. No API bill. It uses some of your normal Claude usage, at 06:23 UTC (1:23 AM Eastern) while you're asleep. |
+| Writing + web search | Claude Code runs on **your existing Claude plan** (Pro or Max) through a sign-in token. No API bill. It uses some of your normal Claude usage, at 04:23 UTC (11:23 PM Eastern) while you're asleep. |
 | Voice | Microsoft's neural voices through `edge-tts`, the same voices as Edge's Read Aloud. No account or key. |
 | Automation + hosting | GitHub Actions, Releases and Pages on a public repo: free. |
 
@@ -24,7 +24,7 @@ Claude and swap in another voice service.
 ## How it works
 
 ```
-GitHub Actions (daily, 06:23 UTC)
+GitHub Actions (daily, 04:23 UTC)
   └─ generate.py
        ├─ picks subjects at random (never the same one twice in a row) and a length: 1, 2, 4 or 10 min
        ├─ claude -p … --allowedTools "WebSearch,WebFetch"   (search and read the web only, nothing else)
