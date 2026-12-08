@@ -135,7 +135,7 @@ SUBJECTS = {
         ],
     },
 }
-MINUTES = (20, 30)  # each episode is a random length in this range
+MINUTES = (30, 40)  # each episode is at least a random length in this range
 WORDS_PER_MINUTE = 145  # spoken pace at the default slightly slow voice rate
 
 
@@ -227,10 +227,18 @@ The script:
   the whole length; never stop early, skip steps or summarize to save space.
 - Built for the ear like a great narrative podcast: warm, conversational, varied rhythm, natural transitions
   ("Here's the twist.", "So what did they actually find?"). Commas, dashes and short sentences give the narrator pauses.
-- Structure: a concrete cold open (a story, a puzzle, a surprising number); then tell the listener the question and
-  the road map ("We'll go in three parts."); then four to six segments, each built around a source or a step of the
-  argument, with a spoken signpost at each turn; then where the experts disagree; then the bigger picture; then a
-  short spoken recap of the three things to remember.
+- Tell it as ONE continuous story, not a list of points. Every part must grow out of the one before it: end each
+  part on the question, problem or surprise it leaves open, and begin the next part by picking up exactly that
+  thread ("But that fix created a new problem...", "So the obvious next question was...", "And that is exactly
+  why..."). Use cause and effect, not "another point is" or "next, let's look at". Build tension toward a turning
+  point or payoff, the way a great storyteller does. If you cannot say why part three has to come after part two,
+  reorder or rewrite until you can.
+- Structure: a concrete cold open (a story, a puzzle, a surprising number) that sets up the central question. Then a
+  foundations section of several minutes, "what you need to know first": the key definitions, the key events or
+  background, and the earlier ideas the episode stands on, each explained clearly with an example, in the order the
+  listener needs them, so that nothing later depends on something never explained. Then tell the listener the road
+  map. Then the main story, four to six parts linked as described above. Then where the experts disagree, woven in
+  as part of the story. Then the bigger picture. Then a short spoken recap of the three things to remember.
 - Define every piece of jargon in the same sentence it appears, and recap key terms when they come back later.
 - No lists, markdown, headings, parentheses, brackets, URLs, abbreviations or symbols. Write numbers and formulas the way you would say them.
 - End with one sentence starting "The takeaway:" and then one open question starting "Something to think about:".
@@ -313,7 +321,9 @@ def write_brief(item, avoid, today, meter):
                   + " ".join(todo) + " Re-open your sources and check every name, number, date, quote and claim; "
                   "fix or cut anything you can't confirm. Find the two thinnest or most generic parts and replace "
                   "them with deeper, less commonly known detail from the papers: methods, limitations, follow-ups, "
-                  "disagreements. Keep every rule from before. Reply with ONLY the same JSON format, with the "
+                  "disagreements. Then read it as one story: wherever it jumps from point to point, write the bridge so each part "
+                  "grows out of the last, and make sure the foundations section really covers every term and event the "
+                  "rest depends on. Keep every rule from before. Reply with ONLY the same JSON format, with the "
                   "complete final script and the full source list.")
         try:
             final = parse_episode(run_claude(review, meter, resume=out["session_id"]))
