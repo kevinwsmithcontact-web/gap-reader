@@ -11,3 +11,6 @@ date,week,episode_id,subject,minutes,title,status,input_tokens,output_tokens,cac
 2026-12-07,2026-W50,,Machine learning,20,Reading the Mind in Plain English,failed,22,22331,35515,245469,303337,0.7930,19,211,"narration: narration failed: The service closed the connection before sending any audio (close code 1006, received: turn.start, response). This is usually a tem"
 2026-12-07,2026-W50,20261207-080809-3,Game theory,20,The Handshake Nobody Shook,made,20,20908,32757,209511,263196,0.7362,17,202,
 2026-12-07,2026-W50,20261207-131352-1,Machine learning,22,Teaching the Model to Describe Its Own Mind,made,22,25237,39106,305456,369821,0.8444,21,245,
+2026-12-08,2026-W50,20261208-052812-1,US history,34,The Word on the Post,made,26,34738,53523,391289,479576,1.1508,27,346,
+2026-12-08,2026-W50,20261208-052812-2,Finance,30,Do Machines Catch Our Bubbles?,made,30,34301,49825,423207,507363,1.1545,25,342,
+2026-12-08,2026-W50,20261208-052812-3,Crypto,31,The Cheapest Thing to Check,made,30,35041,40834,362848,438753,1.0519,32,332,
