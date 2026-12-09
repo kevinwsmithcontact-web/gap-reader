@@ -2,7 +2,7 @@ name: Daily briefs
 
 on:
   schedule:
-    - cron: "23 4 * * *"   # 04:23 UTC = 11:23 PM US Eastern. GitHub often starts scheduled runs 1-2 hours late, so this leaves room before 6 AM
+    - cron: "23 2 * * *"   # 02:23 UTC = 9:23 PM US Eastern. Four episodes take about 3 hours, and GitHub often starts 1-2 hours late
   workflow_dispatch:        # lets you run it by hand from the Actions tab
   push:                     # and runs once whenever the episode recipe changes, to hear the result
     branches: [main]
@@ -18,7 +18,7 @@ concurrency:
 jobs:
   briefs:
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
 
@@ -43,7 +43,6 @@ jobs:
       - name: Write and narrate today's briefs
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          EPISODES_PER_DAY: ${{ vars.EPISODES_PER_DAY }}
           CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL }}
           VOICE: ${{ vars.VOICE }}
           VOICE_RATE: ${{ vars.VOICE_RATE }}

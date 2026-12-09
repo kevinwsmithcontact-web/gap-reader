@@ -1,9 +1,10 @@
 """Gap Reader: writes today's audio briefs and rebuilds the podcast feed.
 
 Each run:
-  1. takes the next subjects in an even rotation (machine learning, game theory, US history, finance, crypto, uncommon men)
+  1. takes the daily lineup: full deep dives on US history, game theory and great men, then one short lesson
+     that alternates between two series that build from zero: machine learning and Bitcoin
   2. has Claude Code (on your Claude subscription, no API bill) research several papers and sources and
-     write a deep dive of 20 minutes or more for each one
+     write each one: 30 minutes or more for a deep dive, 10 to 15 for a short lesson
   3. narrates it as an MP3 with a free Microsoft neural voice (edge-tts, no account needed)
   4. rewrites docs/feed.xml and docs/episodes.json
   5. adds each brief's token use and estimated API cost to docs/usage.csv (monitoring only)
@@ -30,12 +31,11 @@ ROOT = Path(__file__).parent
 DOCS = ROOT / "docs"
 OUT = ROOT / "out"  # MP3s made this run; the workflow uploads them to the "audio" release
 STATE = DOCS / "episodes.json"
-KEEP_EPISODES = 60
+KEEP_EPISODES = 100  # about 20 days at five a day
 USAGE_LOG = DOCS / "usage.csv"  # monitoring only: one row per brief, kept forever
 USAGE_SUMMARY = DOCS / "usage-summary.csv"  # rebuilt each run: totals per day, per week and all time
 
 CLAUDE_MODEL = os.environ.get("CLAUDE_MODEL") or ""  # empty = your plan's default model
-EPISODES_PER_DAY = int(os.environ.get("EPISODES_PER_DAY") or 3)  # three deep dives, over an hour of audio a day
 REPO = os.environ.get("GITHUB_REPOSITORY", "you/gap-reader")
 OWNER, NAME = REPO.split("/", 1)
 SITE = os.environ.get("SITE_URL") or f"https://{OWNER.lower()}.github.io/{NAME}/"
@@ -51,23 +51,27 @@ AUDIENCE = (
     "listener: never assume who they are, what job they have or what they are building."
 )
 
-# Even rotation: subjects take turns in this order, so each one comes up equally often.
+# The daily lineup, in order: three full deep dives, then two short, dense lessons.
 # era: "current" = centered on work from the last 12 months; "history" = no date limit;
 #      "foundations" = teach the basics from zero, any date.
-# guide (optional) = extra instructions for that subject. Each run picks one theme at random.
+# guide (optional) = extra instructions for that subject. Each run picks one theme at random
+# (the series subjects instead follow their SERIES lessons in order).
+LINEUP = [("US history", "full"), ("Game theory", "full"), ("Great men", "full")]
+ALTERNATE = ["Machine learning", "Bitcoin"]  # plus one short series lesson a day, taking turns
 SUBJECTS = {
-    "Machine learning": {
-        "era": "current",
-        "guide": ("Anthropic's engineering blog, https://www.anthropic.com/engineering, is an excellent source for "
-                  "how AI systems and agents are actually built, tested and run: read the relevant posts there, and "
-                  "balance them with papers and write-ups from other labs and universities."),
+    "US history": {
+        "era": "history",
+        "guide": ("Cover the history of the United States from 1750 to the present: any period in that span, in any "
+                  "order. It can be a famous turning point or a lesser-known story, as long as it is important and "
+                  "well sourced. If one remarkable man is central to the story, you may tell it through him, but only "
+                  "where it fits naturally; never force it."),
         "themes": [
-            "how AI agents are actually engineered, tested and run in practice, from recent lab engineering write-ups and papers",
-            "a live research question in machine learning, told through several recent papers that disagree or build on each other",
-            "what recent interpretability research says about how large language models work inside",
-            "the current debate about scaling, reasoning models and whether they generalize, with the evidence on each side",
-            "a recent shift in how models are trained or post-trained, and the papers behind it",
-            "what recent benchmark and evaluation results really show, and where they mislead",
+            "a turning point in American history examined through competing explanations of why it happened",
+            "a decision by an American leader that changed the country, and what historians argue about it",
+            "the history of American money, banking, industry or a financial panic, and what it does and doesn't teach",
+            "an American war, campaign or crisis told through the people who lived it and the documents they left",
+            "an episode of American history that recent scholarship or newly found sources have reinterpreted",
+            "an American invention, enterprise or frontier and the people who built it against the odds",
         ],
     },
     "Game theory": {
@@ -79,46 +83,7 @@ SUBJECTS = {
             "a classic game theory idea that recent work has overturned, refined or put to a new use",
         ],
     },
-    "US history": {
-        "era": "history",
-        "guide": "Focus on the history of the United States, from the colonial era to the recent past.",
-        "themes": [
-            "a turning point in American history examined through competing explanations of why it happened",
-            "a decision by an American leader that changed the country, and what historians argue about it",
-            "the history of American money, banking, industry or a financial panic, and what it does and doesn't teach",
-            "an American war, campaign or crisis told through the people who lived it and the documents they left",
-            "an episode of American history that recent scholarship or newly found sources have reinterpreted",
-            "an American invention, enterprise or frontier and the people who built it against the odds",
-        ],
-    },
-    "Finance": {
-        "era": "current",
-        "themes": [
-            "a major market or macroeconomic development from the past year and the competing economic explanations for it",
-            "a live debate in finance research from the past year, told through several papers",
-            "how AI is changing a part of finance or markets, with the research and real evidence",
-            "a big corporate deal, failure or regulatory change from the past year, and the economics underneath",
-        ],
-    },
-    "Crypto": {
-        "era": "foundations",
-        "guide": ("Teach the technology and cryptography behind cryptocurrency from the ground up, never prices or "
-                  "trading. Assume the listener knows nothing about it: build each idea step by step from everyday "
-                  "analogies, and check that every step rests only on what you already explained. Depth comes from "
-                  "really understanding the basics, not from advanced topics. Use the original papers and specs "
-                  "(for example the Bitcoin white paper) as sources, and close with how the idea is used today."),
-        "themes": [
-            "what a cryptographic hash function is, how it works and why blockchains depend on it",
-            "public-key cryptography and digital signatures: how you can prove you own something without revealing a secret",
-            "what a blockchain actually is: blocks, chains and why the past is so hard to rewrite",
-            "how a Bitcoin transaction works, from wallet to keys to confirmation",
-            "mining and proof of work: what miners actually do and why it secures the network",
-            "proof of stake: how it differs from proof of work, and the trade-offs",
-            "what a smart contract is, how it runs and why bugs in one can cost millions",
-            "the problem of trust between strangers that cryptocurrency set out to solve, and the earlier attempts that failed",
-        ],
-    },
-    "Uncommon men": {
+    "Great men": {
         "era": "history",
         "guide": ("Profile one man, from any century and any country, who achieved something very difficult and held "
                   "real power or success, but who is not widely covered: think Cesare Borgia, not Napoleon. Tell his "
@@ -134,8 +99,114 @@ SUBJECTS = {
             "a self-made man who rose from nothing against heavy odds",
         ],
     },
+    "Bitcoin": {
+        "era": "foundations",
+        "guide": ("This is a series that teaches how Bitcoin works from zero: the technology and cryptography, "
+                  "never prices or trading. Assume the listener knows only what earlier lessons taught. Build each "
+                  "idea from everyday analogies, and use the original sources (the Bitcoin white paper, the Bitcoin "
+                  "Improvement Proposals, the developer documentation, serious textbooks) for facts."),
+        "themes": [  # used once the lessons below run out
+            "a deeper technical part of Bitcoin, explained from the basics the series has covered",
+            "a famous incident in Bitcoin's history and the technical lesson it teaches",
+            "a current debate among Bitcoin developers, with each side's technical case",
+        ],
+    },
+    "Machine learning": {
+        "era": "foundations",
+        "guide": ("This is a series that teaches how machine learning and modern AI work from zero. Assume the "
+                  "listener knows only what earlier lessons taught and no math beyond arithmetic: explain any math "
+                  "with everyday pictures and small worked numbers said aloud. Use the original papers and serious "
+                  "textbooks or lectures for facts. For lessons on how AI systems and agents are built, tested and "
+                  "run, Anthropic's engineering blog, https://www.anthropic.com/engineering, is an excellent source: "
+                  "read the relevant posts there and balance them with work from other labs and universities."),
+        "themes": [  # used once the lessons run out
+            "how AI agents are actually engineered, tested and run in practice, from recent lab engineering write-ups and papers",
+            "a live research question in machine learning, told through several recent papers that disagree or build on each other",
+            "what recent interpretability research says about how large language models work inside",
+            "the current debate about scaling, reasoning models and whether they generalize, with the evidence on each side",
+            "a recent shift in how models are trained or post-trained, and the papers behind it",
+            "what recent benchmark and evaluation results really show, and where they mislead",
+        ],
+    },
+    "Finance": {  # not in the daily lineup right now; add it back to LINEUP to bring it back
+        "era": "current",
+        "themes": [
+            "a major market or macroeconomic development from the past year and the competing economic explanations for it",
+            "a live debate in finance research from the past year, told through several papers",
+            "how AI is changing a part of finance or markets, with the research and real evidence",
+            "a big corporate deal, failure or regulatory change from the past year, and the economics underneath",
+        ],
+    },
 }
-MINUTES = (30, 40)  # each episode is at least a random length in this range
+# The Bitcoin series, one lesson a day in this order, each building on the ones before.
+ML_LESSONS = [
+    "what machine learning is: learning rules from examples instead of writing them by hand",
+    "data, features and labels: how a real problem becomes numbers a computer can learn from",
+    "the simplest model: fitting a line to points, and what learning really means",
+    "loss functions: how a model measures how wrong it is",
+    "gradient descent: getting better by taking small steps downhill",
+    "training, validation and test sets: why you hide some data from your own model",
+    "overfitting and underfitting: memorizing versus actually understanding",
+    "classification: sorting things into categories, and decision boundaries",
+    "decision trees and random forests: models made of yes-or-no questions",
+    "the artificial neuron: weights, a bias and an activation",
+    "neural networks: stacking layers of neurons to learn complex patterns",
+    "backpropagation: how a network works out which weights to blame for a mistake",
+    "vectors and embeddings: turning words into numbers that capture meaning",
+    "convolutional networks: how computers learned to see",
+    "sequences and recurrent networks, and their memory problem",
+    "attention: letting a model look back at the parts that matter",
+    "the transformer: the 2017 design behind modern AI",
+    "tokens and tokenization: how text is chopped up before a model reads it",
+    "pretraining: learning by predicting the next token across huge amounts of text",
+    "scaling laws: why bigger models trained on more data kept getting better",
+    "fine-tuning and instruction tuning: from text predictor to helpful assistant",
+    "reinforcement learning from human feedback, and training models with written principles",
+    "inference: temperature, sampling and why the same question gets different answers",
+    "context windows: what a model can see at once, and why it forgets",
+    "hallucination: why models state false things with confidence",
+    "retrieval-augmented generation: giving a model a library to look things up in",
+    "tools and agents: models that take actions, and the loop that runs them",
+    "how AI agents are engineered and tested in practice, from lab engineering write-ups",
+    "evaluating models: benchmarks, what they measure and how they mislead",
+    "running models yourself: open weights, quantization and the hardware it takes",
+    "interpretability: looking inside a model to see how it works",
+    "reasoning models: why letting a model think before answering helps",
+]
+BITCOIN_LESSONS = [
+    "what money really is, and why digital money has always needed a trusted middleman like a bank",
+    "the double-spend problem: why you can't just email someone a dollar",
+    "the attempts at digital cash before Bitcoin (DigiCash, Hashcash, b-money, Bit Gold) and why they fell short",
+    "Satoshi Nakamoto and the 2008 white paper: what it proposed, in plain language",
+    "hash functions: digital fingerprints, and the properties that make them useful",
+    "public and private keys: a mailbox anyone can drop into but only you can open",
+    "digital signatures: proving you approve a payment without revealing your secret",
+    "wallets and addresses: why a wallet holds keys, not coins",
+    "how a transaction works: inputs, outputs and change, the unspent output model",
+    "the shared ledger: what nodes are and why thousands of people keep a copy",
+    "blocks and the chain: how hashes link blocks so the past can't be quietly changed",
+    "mining and proof of work: the lottery that secures the ledger",
+    "difficulty adjustment: how Bitcoin keeps blocks about ten minutes apart",
+    "consensus and the most-work chain: how strangers agree on one history",
+    "the fifty-one percent attack: what cheating would take and why it is so costly",
+    "block rewards, halvings and the twenty-one million coin limit",
+    "transaction fees and the mempool, the waiting room for payments",
+    "confirmations and finality: why people wait for six blocks",
+    "seed phrases and self-custody: how keys are backed up, and how people lose coins forever",
+    "exchanges and custody: owning bitcoin versus owning an IOU, and what exchange failures teach",
+    "Bitcoin Script: the small programming language inside every transaction",
+    "multisignature: requiring several keys to spend, and why businesses use it",
+    "forks: soft forks, hard forks and how Bitcoin's rules change without a boss",
+    "the block size war and SegWit: Bitcoin's biggest fight over its rules",
+    "the Lightning Network: fast payments built on top of Bitcoin",
+    "Taproot and Schnorr signatures: what the 2021 upgrade changed",
+    "privacy on Bitcoin: why it is pseudonymous, not anonymous, and how chain analysis works",
+    "mining in practice: specialized chips, mining pools and the energy debate",
+    "famous failures and their lessons: Mt. Gox, the 2010 overflow bug and lost keys",
+    "running your own node: what it actually checks, and why that matters",
+]
+SERIES = {"Machine learning": ML_LESSONS, "Bitcoin": BITCOIN_LESSONS}
+MINUTES = {"full": (30, 40), "short": (10, 15)}  # each episode is at least a random length in its range
 WORDS_PER_MINUTE = 145  # spoken pace at the default slightly slow voice rate
 
 
@@ -152,18 +223,30 @@ def save_state(state):
 
 
 # ---------- picking ----------
+def make_item(state, subject, size, extra=False):
+    cfg = SUBJECTS[subject]
+    item = {"subject": subject, "size": size, "era": cfg["era"], "kind": random.choice(cfg["themes"]),
+            "minutes": random.randint(*MINUTES[size]), "extra": extra}
+    if subject in SERIES:
+        lessons = SERIES[subject]
+        n = state.get("series", {}).get(subject, 0)  # how many lessons are done
+        item["lesson"] = n + 1
+        if n < len(lessons):
+            item["kind"] = lessons[n]
+        item["earlier"] = lessons[:n]
+    return item
+
+
+def todays_series(state):
+    """The series whose turn it is: the one that didn't have the most recent short episode."""
+    last = next((e["subject"] for e in state["episodes"] if e["subject"] in ALTERNATE and e.get("size") == "short"), None)
+    return ALTERNATE[(ALTERNATE.index(last) + 1) % len(ALTERNATE)] if last else ALTERNATE[0]
+
+
 def plan_day(state, n):
-    """Takes the next n subjects in rotation, starting after the newest episode's subject."""
-    order = list(SUBJECTS)
-    last = next((e["subject"] for e in state["episodes"] if e["subject"] in SUBJECTS and not e.get("extra")), None)
-    start = order.index(last) + 1 if last else 0
-    plan = []
-    for i in range(n):
-        subject = order[(start + i) % len(order)]
-        cfg = SUBJECTS[subject]
-        plan.append({"subject": subject, "era": cfg["era"], "kind": random.choice(cfg["themes"]),
-                     "minutes": random.randint(*MINUTES)})
-    return plan
+    """Today's episodes: the full deep dives, then today's short series lesson (the first n of those)."""
+    lineup = LINEUP + [(todays_series(state), "short")]
+    return [make_item(state, subject, size) for subject, size in lineup[:n]]
 
 
 # ---------- writing (Claude) ----------
@@ -180,6 +263,43 @@ def brief_prompt(item, avoid, today):
         "specifications and serious textbooks or lectures over blog posts.",
     }[item["era"]]
     guide = SUBJECTS.get(item["subject"], {}).get("guide", "")
+    if item.get("lesson"):
+        done = "; ".join(item.get("earlier", [])) or "nothing yet: this is the first lesson"
+        guide += (f" This is lesson {item['lesson']} of the series. Earlier lessons covered: {done}. Open with a short "
+                  "recap of only the earlier ideas this lesson needs, and don't re-teach them in full. Title it "
+                  f"\"{item['subject']} {item['lesson']}: ...\".")
+    short = item.get("size") == "short"
+    if short:
+        research = ("Research first: use WebFetch to read at least three sources in full, preferring original papers, "
+                    "specifications and primary documents. Get every fact, number and date exactly right.")
+        shape = f"""- This is a SHORT episode: dense with knowledge and facts, with much less story. Think of a brilliant
+  professor's tight ten-minute mini-lecture: every sentence teaches something. No long scenes, no padding,
+  no slow build-up; keep any story to a sentence or two.
+- Structure: a one-line hook that poses the question; a quick "what you need to know first" covering the terms
+  and background this episode needs; then the core ideas in a logical order where each follows from the last,
+  with concrete numbers, names, dates and examples; then a short recap of the three things to remember."""
+        length_rule = (f"- About {words} words. It may run a little longer if the idea truly needs it, but stay "
+                       "tight: short and dense beats long and padded.")
+    else:
+        research = """Research first, and take your time: thorough research matters more than speed. Run many searches from different
+angles, then use WebFetch to actually read at least six sources in full, including at least three research papers
+(for history and biography: serious scholarship, biographies or primary documents such as letters and records; for
+foundations: the original papers and specifications). Read closely: the methods, the evidence, the limitations, and
+the later work that builds on it or challenges it. Understand the details, the evidence and the weaknesses before you write."""
+        shape = """- Tell it as ONE continuous story, not a list of points. Every part must grow out of the one before it: end each
+  part on the question, problem or surprise it leaves open, and begin the next part by picking up exactly that
+  thread ("But that fix created a new problem...", "So the obvious next question was...", "And that is exactly
+  why..."). Use cause and effect, not "another point is" or "next, let's look at". Build tension toward a turning
+  point or payoff, the way a great storyteller does. If you cannot say why part three has to come after part two,
+  reorder or rewrite until you can.
+- Structure: a concrete cold open (a story, a puzzle, a surprising number) that sets up the central question. Then a
+  foundations section of several minutes, "what you need to know first": the key definitions, the key events or
+  background, and the earlier ideas the episode stands on, each explained clearly with an example, in the order the
+  listener needs them, so that nothing later depends on something never explained. Then tell the listener the road
+  map. Then the main story, four to six parts linked as described above. Then where the experts disagree, woven in
+  as part of the story. Then the bigger picture. Then a short spoken recap of the three things to remember."""
+        length_rule = (f"- At least {words} words, with no upper limit: take as long as the subject needs to be truly "
+                       "understood. Write the whole length; never stop early, skip steps or summarize to save space.")
     return f"""You write "Gap Reader", long-form audio deep dives read by a warm male audiobook narrator.
 {AUDIENCE}
 
@@ -195,11 +315,7 @@ Today is {today.isoformat()}. Write ONE episode of at least {item['minutes']} mi
 {when}
 Do not repeat these recent topics or people: {avoid or 'none'}.
 
-Research first, and take your time: thorough research matters more than speed. Run many searches from different
-angles, then use WebFetch to actually read at least six sources in full, including at least three research papers
-(for history and biography: serious scholarship, biographies or primary documents such as letters and records; for
-foundations: the original papers and specifications). Read closely: the methods, the evidence, the limitations, and
-the later work that builds on it or challenges it. Understand the details, the evidence and the weaknesses before you write.
+{research}
 
 Aim for depth a listener won't get from headlines or a typical explainer: the detail in the methods or appendix
 that changes how to read the result, the lesser-known follow-up or failed replication, the surprising number, the
@@ -223,22 +339,13 @@ Human touch:
   assume what the listener does for a living.
 
 The script:
-- At least {words} words, with no upper limit: take as long as the subject needs to be truly understood. Write
-  the whole length; never stop early, skip steps or summarize to save space.
+{length_rule}
 - Built for the ear like a great narrative podcast: warm, conversational, varied rhythm, natural transitions
   ("Here's the twist.", "So what did they actually find?"). Commas, dashes and short sentences give the narrator pauses.
-- Tell it as ONE continuous story, not a list of points. Every part must grow out of the one before it: end each
-  part on the question, problem or surprise it leaves open, and begin the next part by picking up exactly that
-  thread ("But that fix created a new problem...", "So the obvious next question was...", "And that is exactly
-  why..."). Use cause and effect, not "another point is" or "next, let's look at". Build tension toward a turning
-  point or payoff, the way a great storyteller does. If you cannot say why part three has to come after part two,
-  reorder or rewrite until you can.
-- Structure: a concrete cold open (a story, a puzzle, a surprising number) that sets up the central question. Then a
-  foundations section of several minutes, "what you need to know first": the key definitions, the key events or
-  background, and the earlier ideas the episode stands on, each explained clearly with an example, in the order the
-  listener needs them, so that nothing later depends on something never explained. Then tell the listener the road
-  map. Then the main story, four to six parts linked as described above. Then where the experts disagree, woven in
-  as part of the story. Then the bigger picture. Then a short spoken recap of the three things to remember.
+{shape}
+- Before each main idea, give the listener a subtle pretest: a quick question to guess at before you explain it
+  ("Before I tell you, take a guess: why would anyone...?"), a brief pause, then the answer. Keep it natural and
+  light, never a quiz show, and never give the answer away inside the question.
 - Define every piece of jargon in the same sentence it appears, and recap key terms when they come back later.
 - No lists, markdown, headings, parentheses, brackets, URLs, abbreviations or symbols. Write numbers and formulas the way you would say them.
 - End with one sentence starting "The takeaway:" and then one open question starting "Something to think about:".
@@ -247,7 +354,9 @@ The script:
 Your final reply must be ONLY this JSON, nothing before or after:
 {{"title": "short catchy title", "published": "YYYY-MM-DD or YYYY-MM of the newest main source",
  "sources": [{{"title": "source title", "url": "https://..."}}, "...every source you read, papers first"],
- "summary": "three plain sentences for the show notes", "script": "the full narration, paragraphs separated by blank lines"}}"""
+ "summary": "three plain sentences for the show notes",
+ "quiz": ["three recall questions on the episode's most important ideas, answerable from the episode; questions only, no answers"],
+ "script": "the full narration, paragraphs separated by blank lines"}}"""
 
 
 def read_usage(out):
@@ -313,8 +422,9 @@ def write_brief(item, avoid, today, meter):
         todo = []
         if words < 0.85 * target:
             todo.append(f"The script is {words} words but needs about {target}; rewrite it at full length.")
-        if sources < 6:
-            todo.append(f"You list only {sources} sources; research further and read at least {6 - sources} more, "
+        need = 3 if item.get("size") == "short" else 6
+        if sources < need:
+            todo.append(f"You list only {sources} sources; research further and read at least {need - sources} more, "
                         "including research papers, and use what you learn.")
         print(f"  draft: {words} of {target} words, {sources} sources; running the review pass")
         review = ("Now review your draft as a demanding expert editor and fact-checker. "
@@ -400,7 +510,9 @@ def build_feed(state):
         notes = (
             f"<p><b>Subject: {x(ep['subject'])}</b></p>"
             f"<p>{x(ep['summary'])}</p>"
-            f"<p>{x(ep.get('era_label', ''))} · newest source from {x(ep.get('published', ''))}</p>"
+            + (("<p><b>Quiz yourself (save these for after you listen):</b></p><ol>"
+                + "".join(f"<li>{x(q)}</li>" for q in ep["quiz"]) + "</ol>") if ep.get("quiz") else "")
+            + f"<p>{x(ep.get('era_label', ''))} · newest source from {x(ep.get('published', ''))}</p>"
             + (f"<p>Sources:</p><ul>{sources}</ul>" if sources else "")
             + f'<p><a href="{x(ask_link(ep))}">Ask Claude about this episode</a> (opens the Claude app; tap the voice button to talk)</p>'
         )
@@ -424,9 +536,9 @@ def build_feed(state):
   <title>Gap Reader</title>
   <link>{x(SITE)}</link>
   <language>en-us</language>
-  <description>Deep dives on machine learning, game theory, US history, finance, how crypto works, and uncommon men who did hard things. Three new episodes every morning.</description>
+  <description>Deep dives on US history, game theory and great men who did hard things, plus a short lesson each day, alternating between how machine learning works and how Bitcoin works, each a series that builds from zero. Four new episodes every morning.</description>
   <itunes:author>Gap Reader</itunes:author>
-  <itunes:summary>Deep dives on machine learning, game theory, US history, finance, how crypto works, and uncommon men who did hard things.</itunes:summary>
+  <itunes:summary>Deep dives on US history, game theory and great men who did hard things, plus short lessons that build from zero on machine learning and Bitcoin, on alternating days.</itunes:summary>
   <itunes:image href="{x(SITE)}cover.png"/>
   <itunes:explicit>false</itunes:explicit>
   <itunes:block>Yes</itunes:block>
@@ -525,7 +637,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true", help="fake briefs and silent audio; no paid API calls")
     ap.add_argument("--voice-test", action="store_true", help="with --dry-run, narrate the fake briefs for real (free)")
-    ap.add_argument("--count", type=int, default=EPISODES_PER_DAY)
+    ap.add_argument("--count", type=int, default=len(LINEUP) + 1)
     args = ap.parse_args()
 
     DOCS.mkdir(exist_ok=True)
@@ -537,16 +649,22 @@ def main():
 
     print(f"Voice {VOICE}, writing with Claude Code {CLAUDE_MODEL or '(plan default)'}")
 
+    # A late scheduled run shouldn't make a second batch on a day that already has one (it would spend plan usage twice).
+    if os.environ.get("GITHUB_EVENT_NAME") == "schedule" and not (DOCS / "extra.json").exists() and any(
+            e["created"][:10] == now.date().isoformat() and not e.get("extra") for e in state["episodes"]):
+        print("Today's episodes already exist; skipping this scheduled run.")
+        return
+
     made = 0
     usage = []  # one row per brief attempted, for docs/usage.csv
     # A one-off request: docs/extra.json like {"subjects": ["Machine learning"]} makes just those episodes,
-    # outside the rotation, then is deleted so the next run is back to normal.
+    # instead of the daily lineup, then is deleted so the next run is back to normal.
     extra_file = DOCS / "extra.json"
     if extra_file.exists():
         wanted = [s for s in json.loads(extra_file.read_text(encoding="utf-8")).get("subjects", []) if s in SUBJECTS]
         extra_file.unlink()
-        plan = [{"subject": s, "era": SUBJECTS[s]["era"], "kind": random.choice(SUBJECTS[s]["themes"]),
-                 "minutes": random.randint(*MINUTES), "extra": True} for s in wanted]
+        sizes = dict(LINEUP + [(s, "short") for s in ALTERNATE])
+        plan = [make_item(state, s, sizes.get(s, "full"), extra=True) for s in wanted]
         print(f"One-off episodes: {', '.join(wanted)}")
     else:
         plan = plan_day(state, args.count)
@@ -564,6 +682,7 @@ def main():
                     "published": today.isoformat(),
                     "sources": [{"title": "Example source", "url": "https://example.com/paper"}],
                     "summary": f"A test episode about {item['kind']}.",
+                    "quiz": ["Test question one?", "Test question two?", "Test question three?"],
                     "script": "This is a test. Nothing here was written by Claude.\n\nThe takeaway: it works.",
                 }
             else:
@@ -591,12 +710,16 @@ def main():
         state["episodes"].insert(0, {
             "id": ep_id, "file": fname, "created": now.isoformat(), "bytes": audio_bytes,
             "seconds": max(1, round(audio_bytes * 8 / BITRATE)),
-            "subject": item["subject"], "extra": item.get("extra", False), "era_label": "current" if item["era"] == "current" else "history",
+            "subject": item["subject"], "extra": item.get("extra", False), "size": item["size"],
+            "era_label": {"current": "current", "history": "history", "foundations": "basics"}[item["era"]],
             "title": data["title"].strip(), "published": data.get("published", ""),
             "summary": data.get("summary", "").strip(), "sources": data["sources"][:8],
+            "quiz": [str(q).strip() for q in data.get("quiz", []) if str(q).strip()][:3],
             "script": strip_tags(data["script"]),
         })
         made += 1
+        if item.get("lesson"):
+            state.setdefault("series", {})[item["subject"]] = item["lesson"]  # next time, the following lesson
         usage.append(usage_row(today, item, meter, "made", episode_id=ep_id, title=data["title"].strip()))
         print(f"  made {label}: {data['title']}  ({usage[-1]['total_tokens']:,} tokens, ~${meter.get('est_cost_usd', 0):.2f} at API prices)")
 
