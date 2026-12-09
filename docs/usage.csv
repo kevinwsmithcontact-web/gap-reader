@@ -17,3 +17,7 @@ date,week,episode_id,subject,minutes,title,status,input_tokens,output_tokens,cac
 2026-12-09,2026-W50,20261209-055915-1,Uncommon men,31,Henry Meiggs: The Fugitive Who Put Rails Where the Llamas Walk,made,26,35585,55831,424745,516187,1.3089,34,333,
 2026-12-09,2026-W50,20261209-055915-2,Machine learning,34,The Judge You Can Afford,made,18,33984,41404,187968,263374,0.9087,15,303,
 2026-12-09,2026-W50,20261209-055915-3,Game theory,40,The Race Nobody Wants to Win Alone,made,40,41745,57430,636526,735741,1.3522,34,439,
+2026-12-09,2026-W50,20261209-104230-1,US history,40,The Bank That Made a Dollar Worth a Dollar,made,26,35439,46743,355182,437390,1.0739,29,319,
+2026-12-09,2026-W50,20261209-104230-2,Game theory,37,The Cliff in the Fog,made,32,37019,51026,452830,540907,1.2078,27,372,
+2026-12-09,2026-W50,20261209-104230-3,Great men,33,Jacques Coeur: The Furrier's Son Who Financed a Kingdom,made,26,32311,42155,327413,401905,1.0228,30,324,
+2026-12-09,2026-W50,20261209-104230-4,Machine learning,14,Machine learning 1: The Program That Outplayed Its Author,made,28,13363,23338,324833,361562,0.5148,21,166,
