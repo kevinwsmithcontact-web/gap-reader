@@ -21,3 +21,7 @@ date,week,episode_id,subject,minutes,title,status,input_tokens,output_tokens,cac
 2026-12-09,2026-W50,20261209-104230-2,Game theory,37,The Cliff in the Fog,made,32,37019,51026,452830,540907,1.2078,27,372,
 2026-12-09,2026-W50,20261209-104230-3,Great men,33,Jacques Coeur: The Furrier's Son Who Financed a Kingdom,made,26,32311,42155,327413,401905,1.0228,30,324,
 2026-12-09,2026-W50,20261209-104230-4,Machine learning,14,Machine learning 1: The Program That Outplayed Its Author,made,28,13363,23338,324833,361562,0.5148,21,166,
+2026-12-10,2026-W50,20261210-040005-1,US history,34,Who Ended Reconstruction?,made,32,40110,56284,535587,632013,1.4285,33,368,
+2026-12-10,2026-W50,20261210-040005-2,Game theory,37,The Month Nobody Will Give Up,made,28,34618,50047,406962,491655,1.1302,23,318,
+2026-12-10,2026-W50,20261210-040005-3,Great men,32,Su Song: The Cautious Chancellor Who Built a Clock the Size of a Pagoda,made,22,35114,41091,252306,328533,1.0168,18,343,
+2026-12-10,2026-W50,20261210-040005-4,Bitcoin,15,Bitcoin 1: Why Digital Money Needed a Referee,made,24,10489,17030,225907,253450,0.3385,16,107,
