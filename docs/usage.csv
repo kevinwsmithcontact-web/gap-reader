@@ -25,3 +25,7 @@ date,week,episode_id,subject,minutes,title,status,input_tokens,output_tokens,cac
 2026-12-10,2026-W50,20261210-040005-2,Game theory,37,The Month Nobody Will Give Up,made,28,34618,50047,406962,491655,1.1302,23,318,
 2026-12-10,2026-W50,20261210-040005-3,Great men,32,Su Song: The Cautious Chancellor Who Built a Clock the Size of a Pagoda,made,22,35114,41091,252306,328533,1.0168,18,343,
 2026-12-10,2026-W50,20261210-040005-4,Bitcoin,15,Bitcoin 1: Why Digital Money Needed a Referee,made,24,10489,17030,225907,253450,0.3385,16,107,
+2026-12-11,2026-W50,20261211-035725-1,US history,39,Who Paid for Prohibition?,made,26,38855,54823,414149,507853,1.3057,29,355,
+2026-12-11,2026-W50,20261211-035725-2,Game theory,35,The Price War Nobody Wanted,made,22,32297,43949,264572,340840,0.9449,18,303,
+2026-12-11,2026-W50,20261211-035725-3,Great men,37,Narses: The Eunuch Who Reconquered Italy,made,32,39781,53708,497426,590947,1.2068,29,387,
+2026-12-11,2026-W50,20261211-035725-4,Machine learning,13,Machine learning 2: Four Numbers for a Flower,made,16,11166,17982,132592,161756,0.3636,10,107,
