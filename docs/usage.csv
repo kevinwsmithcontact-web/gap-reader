@@ -29,3 +29,7 @@ date,week,episode_id,subject,minutes,title,status,input_tokens,output_tokens,cac
 2026-12-11,2026-W50,20261211-035725-2,Game theory,35,The Price War Nobody Wanted,made,22,32297,43949,264572,340840,0.9449,18,303,
 2026-12-11,2026-W50,20261211-035725-3,Great men,37,Narses: The Eunuch Who Reconquered Italy,made,32,39781,53708,497426,590947,1.2068,29,387,
 2026-12-11,2026-W50,20261211-035725-4,Machine learning,13,Machine learning 2: Four Numbers for a Flower,made,16,11166,17982,132592,161756,0.3636,10,107,
+2026-12-12,2026-W50,20261212-034940-1,US history,30,The Bomb and the Other Shock,made,24,34088,58994,424596,517702,1.2371,29,337,
+2026-12-12,2026-W50,20261212-034940-2,Game theory,35,The Fourth Wish,made,22,33627,39409,243075,316133,0.9728,20,299,
+2026-12-12,2026-W50,,Great men,36,Pierre-Paul Riquet: The Salt Tax Man Who Made Two Seas Meet,failed,28,37522,50453,410957,498960,1.1477,24,360,"narration: narration failed on piece 1 of 10: The service closed the connection before sending any audio (close code 1006, received: turn.start, response). This"
+2026-12-12,2026-W50,20261212-034940-4,Bitcoin,14,Bitcoin 2: The Problem With Emailing a Dollar,made,16,11482,17782,133171,162451,0.3351,9,115,
