@@ -33,3 +33,7 @@ date,week,episode_id,subject,minutes,title,status,input_tokens,output_tokens,cac
 2026-12-12,2026-W50,20261212-034940-2,Game theory,35,The Fourth Wish,made,22,33627,39409,243075,316133,0.9728,20,299,
 2026-12-12,2026-W50,,Great men,36,Pierre-Paul Riquet: The Salt Tax Man Who Made Two Seas Meet,failed,28,37522,50453,410957,498960,1.1477,24,360,"narration: narration failed on piece 1 of 10: The service closed the connection before sending any audio (close code 1006, received: turn.start, response). This"
 2026-12-12,2026-W50,20261212-034940-4,Bitcoin,14,Bitcoin 2: The Problem With Emailing a Dollar,made,16,11482,17782,133171,162451,0.3351,9,115,
+2026-12-13,2026-W50,20261213-040102-1,US history,36,Counting the Dead of Greenwood,made,36,46283,63707,625317,735343,1.5509,35,420,
+2026-12-13,2026-W50,20261213-040102-2,Game theory,34,The Loser Who Hurt the Winner,made,24,31297,42739,298332,372392,0.9266,20,282,
+2026-12-13,2026-W50,20261213-040102-3,Great men,38,Sokollu Mehmed Pasha: The Boy From the Drina Who Ran an Empire,made,38,40060,58731,567273,666102,1.4895,37,407,
+2026-12-13,2026-W50,20261213-040102-4,Machine learning,14,Machine learning 3: The Line That Finds Its Own Slope,made,20,12723,19974,195590,228307,0.4216,13,122,
