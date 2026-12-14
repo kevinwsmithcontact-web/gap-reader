@@ -37,3 +37,7 @@ date,week,episode_id,subject,minutes,title,status,input_tokens,output_tokens,cac
 2026-12-13,2026-W50,20261213-040102-2,Game theory,34,The Loser Who Hurt the Winner,made,24,31297,42739,298332,372392,0.9266,20,282,
 2026-12-13,2026-W50,20261213-040102-3,Great men,38,Sokollu Mehmed Pasha: The Boy From the Drina Who Ran an Empire,made,38,40060,58731,567273,666102,1.4895,37,407,
 2026-12-13,2026-W50,20261213-040102-4,Machine learning,14,Machine learning 3: The Line That Finds Its Own Slope,made,20,12723,19974,195590,228307,0.4216,13,122,
+2026-12-14,2026-W51,20261214-035959-1,US history,40,The Cannon at Springfield,made,34,37782,65613,609778,713207,1.5566,41,370,
+2026-12-14,2026-W51,20261214-035959-2,Game theory,35,The Race Where Everyone Says They Want to Slow Down,made,28,39147,44482,360632,444289,1.0714,24,335,
+2026-12-14,2026-W51,20261214-035959-3,Great men,35,Alexander Baranov: The Bankrupt Merchant Who Ruled Russian America,made,22,36434,44731,263939,345126,1.0564,19,328,
+2026-12-14,2026-W51,20261214-035959-4,Bitcoin,15,Bitcoin 3: The Four Pieces on the Table,made,26,11774,18895,271460,302155,0.3995,15,130,
