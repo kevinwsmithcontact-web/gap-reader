@@ -56,7 +56,7 @@ AUDIENCE = (
 #      "foundations" = teach the basics from zero, any date.
 # guide (optional) = extra instructions for that subject. Each run picks one theme at random
 # (the series subjects instead follow their SERIES lessons in order).
-LINEUP = [("US history", "full"), ("Game theory", "full"), ("Great men", "full")]
+LINEUP = [("US history", "full"), ("Game theory", "full"), ("Presidents", "full")]
 ALTERNATE = ["Machine learning", "Bitcoin"]  # plus one short series lesson a day, taking turns
 SUBJECTS = {
     "US history": {
@@ -83,7 +83,22 @@ SUBJECTS = {
             "a classic game theory idea that recent work has overturned, refined or put to a new use",
         ],
     },
-    "Great men": {
+    "Presidents": {
+        "era": "history",
+        "guide": ("This is a series on every American president, one per episode, in order. Tell the man's whole "
+                  "story: where he came from, how he rose, what shaped him, how he won the office, the key decisions "
+                  "of his presidency and how he made them, the crises he faced, what he got right and wrong, and his "
+                  "life and legacy after. Use major biographies, the presidential papers and serious scholarship, "
+                  "and include where historians disagree about him. For recent presidents, be strictly fair: stick "
+                  "to well documented facts and give the strongest case of both supporters and critics. Briefly "
+                  "connect him to the presidents before him where it helps, without retelling their stories."),
+        "themes": ["an American president"],  # unused: the series follows PRESIDENT_LESSONS
+    },
+    "Featured paper": {  # one-off episodes built around a paper the listener picked (see docs/extra.json)
+        "era": "history",
+        "themes": ["a research paper"],
+    },
+    "Great men": {  # not in the daily lineup right now
         "era": "history",
         "guide": ("Profile one man, from any century and any country, who achieved something very difficult and held "
                   "real power or success, but who is not widely covered: think Cesare Borgia, not Napoleon. Tell his "
@@ -205,7 +220,54 @@ BITCOIN_LESSONS = [
     "famous failures and their lessons: Mt. Gox, the 2010 overflow bug and lost keys",
     "running your own node: what it actually checks, and why that matters",
 ]
-SERIES = {"Machine learning": ML_LESSONS, "Bitcoin": BITCOIN_LESSONS}
+PRESIDENT_LESSONS = [
+    "George Washington, the 1st president (1789 to 1797)",
+    "John Adams, the 2nd president (1797 to 1801)",
+    "Thomas Jefferson, the 3rd president (1801 to 1809)",
+    "James Madison, the 4th president (1809 to 1817)",
+    "James Monroe, the 5th president (1817 to 1825)",
+    "John Quincy Adams, the 6th president (1825 to 1829)",
+    "Andrew Jackson, the 7th president (1829 to 1837)",
+    "Martin Van Buren, the 8th president (1837 to 1841)",
+    "William Henry Harrison, the 9th president (1841)",
+    "John Tyler, the 10th president (1841 to 1845)",
+    "James K. Polk, the 11th president (1845 to 1849)",
+    "Zachary Taylor, the 12th president (1849 to 1850)",
+    "Millard Fillmore, the 13th president (1850 to 1853)",
+    "Franklin Pierce, the 14th president (1853 to 1857)",
+    "James Buchanan, the 15th president (1857 to 1861)",
+    "Abraham Lincoln, the 16th president (1861 to 1865)",
+    "Andrew Johnson, the 17th president (1865 to 1869)",
+    "Ulysses S. Grant, the 18th president (1869 to 1877)",
+    "Rutherford B. Hayes, the 19th president (1877 to 1881)",
+    "James A. Garfield, the 20th president (1881)",
+    "Chester A. Arthur, the 21st president (1881 to 1885)",
+    "Grover Cleveland, the 22nd and 24th president, the only one to serve two terms apart (1885 to 1889 and 1893 to 1897): cover both terms",
+    "Benjamin Harrison, the 23rd president (1889 to 1893)",
+    "William McKinley, the 25th president (1897 to 1901)",
+    "Theodore Roosevelt, the 26th president (1901 to 1909)",
+    "William Howard Taft, the 27th president (1909 to 1913)",
+    "Woodrow Wilson, the 28th president (1913 to 1921)",
+    "Warren G. Harding, the 29th president (1921 to 1923)",
+    "Calvin Coolidge, the 30th president (1923 to 1929)",
+    "Herbert Hoover, the 31st president (1929 to 1933)",
+    "Franklin D. Roosevelt, the 32nd president (1933 to 1945)",
+    "Harry S. Truman, the 33rd president (1945 to 1953)",
+    "Dwight D. Eisenhower, the 34th president (1953 to 1961)",
+    "John F. Kennedy, the 35th president (1961 to 1963)",
+    "Lyndon B. Johnson, the 36th president (1963 to 1969)",
+    "Richard Nixon, the 37th president (1969 to 1974)",
+    "Gerald Ford, the 38th president (1974 to 1977)",
+    "Jimmy Carter, the 39th president (1977 to 1981)",
+    "Ronald Reagan, the 40th president (1981 to 1989)",
+    "George H. W. Bush, the 41st president (1989 to 1993)",
+    "Bill Clinton, the 42nd president (1993 to 2001)",
+    "George W. Bush, the 43rd president (2001 to 2009)",
+    "Barack Obama, the 44th president (2009 to 2017)",
+    "Donald Trump, the 45th and 47th president (2017 to 2021, and from 2025): cover both terms so far",
+    "Joe Biden, the 46th president (2021 to 2025)",
+]
+SERIES = {"Machine learning": ML_LESSONS, "Bitcoin": BITCOIN_LESSONS, "Presidents": PRESIDENT_LESSONS}
 MINUTES = {"full": (30, 40), "short": (10, 15)}  # each episode is at least a random length in its range
 WORDS_PER_MINUTE = 145  # spoken pace at the default slightly slow voice rate
 
@@ -263,11 +325,17 @@ def brief_prompt(item, avoid, today):
         "specifications and serious textbooks or lectures over blog posts.",
     }[item["era"]]
     guide = SUBJECTS.get(item["subject"], {}).get("guide", "")
+    if item.get("paper"):
+        guide += (f" Build the whole episode around this paper: {item['paper']}. Read it in full first (follow the "
+                  "link to the publisher's page or a full-text copy), and explain its question, its evidence, its "
+                  "methods and what it finds. Then read other sources for context: the history around it, earlier "
+                  "work it builds on, and anyone who disagrees. Name the authors and the journal.")
     if item.get("lesson"):
         done = "; ".join(item.get("earlier", [])) or "nothing yet: this is the first lesson"
         guide += (f" This is lesson {item['lesson']} of the series. Earlier lessons covered: {done}. Open with a short "
                   "recap of only the earlier ideas this lesson needs, and don't re-teach them in full. Title it "
-                  f"\"{item['subject']} {item['lesson']}: ...\".")
+                  + ("with his number and name, like \"The 16th President, Abraham Lincoln: ...\"."
+                     if item["subject"] == "Presidents" else f"\"{item['subject']} {item['lesson']}: ...\"."))
     short = item.get("size") == "short"
     if short:
         research = ("Research first: use WebFetch to read at least three sources in full, preferring original papers, "
@@ -327,6 +395,10 @@ What makes it good: nuance, not a summary.
   actually shows, how strong it is and what it leaves open. Name the authors or institutions and say roughly when.
 - Explain the mechanism: how the thing actually works, step by step, so a smart non-expert really gets it.
 - Steelman the competing views before weighing them. Say plainly what is known, what is contested and what is unknown.
+- Be comprehensive and strictly impartial: facts and evidence, not opinions. Cover the subject fully, including the
+  parts that complicate the story. Never take a side, editorialize, moralize or tell the listener what to think;
+  when something is a judgment rather than a fact, say who holds it and on what evidence, and give the strongest
+  case on each side fairly. No loaded or emotive wording.
 - Go up a level into the abstract: the deeper idea underneath, what it says about knowledge, incentives, power or
   human nature, and how it connects to other fields (machine learning, game theory, history, finance, cryptography, philosophy).
 
@@ -477,9 +549,35 @@ def narrate(script, path):
                     err = e
             else:
                 part.unlink(missing_ok=True)
+                whole.close()
+                path.unlink(missing_ok=True)  # never leave a half-made file for the upload step
                 raise RuntimeError(f"narration failed on piece {i} of {len(chunks)}: {err}")
             whole.write(part.read_bytes())
     part.unlink(missing_ok=True)
+
+
+def repair_audio(state, days=21):
+    """Re-narrates recent episodes whose MP3 is missing from the audio release, from the saved transcript."""
+    import urllib.request
+    cutoff = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=days)
+    for ep in state["episodes"]:
+        if dt.datetime.fromisoformat(ep["created"]) < cutoff or not ep.get("script"):
+            continue
+        try:
+            urllib.request.urlopen(urllib.request.Request(AUDIO_BASE + ep["file"], method="HEAD"), timeout=30)
+            continue  # audio is there
+        except urllib.error.HTTPError as e:
+            if e.code != 404:
+                continue
+        except Exception:
+            continue  # can't tell; leave it
+        print(f"  audio missing for {ep['title']}; narrating it again")
+        try:
+            narrate(ep["script"], OUT / ep["file"])
+            ep["bytes"] = (OUT / ep["file"]).stat().st_size
+            ep["seconds"] = max(1, round(ep["bytes"] * 8 / BITRATE))
+        except Exception as e:
+            print(f"  couldn't repair {ep['title']}: {e}", file=sys.stderr)
 
 
 # ---------- feed ----------
@@ -649,10 +747,18 @@ def main():
 
     print(f"Voice {VOICE}, writing with Claude Code {CLAUDE_MODEL or '(plan default)'}")
 
-    # A late scheduled run shouldn't make a second batch on a day that already has one (it would spend plan usage twice).
+    # Rebuild audio that never made it to the release (a failed upload once left episodes silent). Free: no Claude.
+    if not args.dry_run:
+        repair_audio(state)
+
+    # A scheduled run shouldn't make a second batch soon after another one (it would spend plan usage twice).
+    # GitHub sometimes starts scheduled runs many hours late, so look at the last 18 hours, not the date.
+    recent = now - dt.timedelta(hours=18)
     if os.environ.get("GITHUB_EVENT_NAME") == "schedule" and not (DOCS / "extra.json").exists() and any(
-            e["created"][:10] == now.date().isoformat() and not e.get("extra") for e in state["episodes"]):
-        print("Today's episodes already exist; skipping this scheduled run.")
+            dt.datetime.fromisoformat(e["created"]) > recent and not e.get("extra") for e in state["episodes"]):
+        print("A batch was made in the last 18 hours; skipping this scheduled run.")
+        save_state(state)
+        build_feed(state)
         return
 
     made = 0
@@ -661,11 +767,18 @@ def main():
     # instead of the daily lineup, then is deleted so the next run is back to normal.
     extra_file = DOCS / "extra.json"
     if extra_file.exists():
-        wanted = [s for s in json.loads(extra_file.read_text(encoding="utf-8")).get("subjects", []) if s in SUBJECTS]
+        req = json.loads(extra_file.read_text(encoding="utf-8"))
         extra_file.unlink()
+        wanted = [s for s in req.get("subjects", []) if s in SUBJECTS]
         sizes = dict(LINEUP + [(s, "short") for s in ALTERNATE])
         plan = [make_item(state, s, sizes.get(s, "full"), extra=True) for s in wanted]
-        print(f"One-off episodes: {', '.join(wanted)}")
+        for paper in req.get("papers", []):  # {"url": "...", "title": "...", "era": "history" or "current"}
+            item = make_item(state, "Featured paper", "full", extra=True)
+            item["era"] = paper.get("era", "history")
+            item["kind"] = f'the paper "{paper["title"]}"'
+            item["paper"] = paper["url"]
+            plan.append(item)
+        print(f"One-off episodes: {', '.join(i['subject'] for i in plan)}")
     else:
         plan = plan_day(state, args.count)
     for n, item in enumerate(plan, 1):

@@ -21,6 +21,8 @@ jobs:
     timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main   # the newest feed, even if this run waited in line behind another one
 
       - uses: actions/setup-python@v5
         with:
@@ -54,7 +56,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           shopt -s nullglob
-          files=(out/*.mp3)
+          files=()
+          for f in out/*.mp3; do if [ "$(stat -c%s "$f")" -gt 1000 ]; then files+=("$f"); fi; done   # skip empty or broken files
           if [ ${#files[@]} -gt 0 ]; then gh release upload audio "${files[@]}" --clobber; fi
 
       - name: Remove audio for episodes that dropped off the feed
@@ -73,4 +76,5 @@ jobs:
           git config user.email "gap-reader-bot@users.noreply.github.com"
           git add docs
           git commit -m "Briefs for $(date -u +%F)" || exit 0
+          git pull --rebase
           git push
