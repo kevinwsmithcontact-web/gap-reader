@@ -772,6 +772,8 @@ def main():
         wanted = [s for s in req.get("subjects", []) if s in SUBJECTS]
         sizes = dict(LINEUP + [(s, "short") for s in ALTERNATE])
         plan = [make_item(state, s, sizes.get(s, "full"), extra=True) for s in wanted]
+        if req.get("lineup"):  # also make the normal daily lineup in this run
+            plan = plan_day(state, args.count) + plan
         for paper in req.get("papers", []):  # {"url": "...", "title": "...", "era": "history" or "current"}
             item = make_item(state, "Featured paper", "full", extra=True)
             item["era"] = paper.get("era", "history")
