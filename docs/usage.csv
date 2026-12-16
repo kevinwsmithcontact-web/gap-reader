@@ -41,3 +41,8 @@ date,week,episode_id,subject,minutes,title,status,input_tokens,output_tokens,cac
 2026-12-14,2026-W51,20261214-035959-2,Game theory,35,The Race Where Everyone Says They Want to Slow Down,made,28,39147,44482,360632,444289,1.0714,24,335,
 2026-12-14,2026-W51,20261214-035959-3,Great men,35,Alexander Baranov: The Bankrupt Merchant Who Ruled Russian America,made,22,36434,44731,263939,345126,1.0564,19,328,
 2026-12-14,2026-W51,20261214-035959-4,Bitcoin,15,Bitcoin 3: The Four Pieces on the Table,made,26,11774,18895,271460,302155,0.3995,15,130,
+2026-12-16,2026-W51,20261216-005117-1,US history,30,The Word Nobody Wrote Down: Washington and the Neutrality Proclamation,made,42,37339,61353,761084,859818,1.5015,49,368,
+2026-12-16,2026-W51,20261216-005117-2,Game theory,40,The Game Inside the Tariff,made,42,44492,60737,720507,825778,1.5934,39,430,
+2026-12-16,2026-W51,20261216-005117-3,Presidents,40,The Man Who Kept Giving Power Back,made,32,47153,63827,507077,618089,1.5055,34,444,
+2026-12-16,2026-W51,20261216-005117-4,Machine learning,13,Machine learning 4: Why Wrongness Gets Squared,made,14,9993,17082,109509,136598,0.2992,9,91,
+2026-12-16,2026-W51,20261216-005117-5,Featured paper,32,The Homesick Agent: How Barings Saw Argentina,made,36,26871,41116,503039,571062,0.9464,30,284,
