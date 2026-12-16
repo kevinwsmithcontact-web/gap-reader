@@ -46,3 +46,6 @@ date,week,episode_id,subject,minutes,title,status,input_tokens,output_tokens,cac
 2026-12-16,2026-W51,20261216-005117-3,Presidents,40,The Man Who Kept Giving Power Back,made,32,47153,63827,507077,618089,1.5055,34,444,
 2026-12-16,2026-W51,20261216-005117-4,Machine learning,13,Machine learning 4: Why Wrongness Gets Squared,made,14,9993,17082,109509,136598,0.2992,9,91,
 2026-12-16,2026-W51,20261216-005117-5,Featured paper,32,The Homesick Agent: How Barings Saw Argentina,made,36,26871,41116,503039,571062,0.9464,30,284,
+2026-12-16,2026-W51,20261216-132801-1,Presidents,35,"The 2nd President, John Adams: The Peace He Took Upon Himself",made,20,31362,49212,286742,367336,1.0516,24,289,
+2026-12-16,2026-W51,20261216-132801-2,Presidents,33,"The 3rd President, Thomas Jefferson: The Strict Reader Who Stretched the Constitution",made,20,36418,47049,246806,330293,1.0605,26,302,
+2026-12-16,2026-W51,20261216-132801-3,Presidents,37,"The 4th President, James Madison: The Man Who Wrote the Rules, Then Had to Live by Them",made,22,31829,46590,263182,341623,1.0564,24,295,
