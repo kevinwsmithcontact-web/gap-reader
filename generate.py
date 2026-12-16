@@ -56,8 +56,11 @@ AUDIENCE = (
 #      "foundations" = teach the basics from zero, any date.
 # guide (optional) = extra instructions for that subject. Each run picks one theme at random
 # (the series subjects instead follow their SERIES lessons in order).
-LINEUP = [("US history", "full"), ("Game theory", "full"), ("Presidents", "full")]
+LINEUP = [("US history", "full"), ("Game theory", "full")]
 ALTERNATE = ["Machine learning", "Bitcoin"]  # plus one short series lesson a day, taking turns
+# Presidents marathon: until all 45 presidents are done, each day is just the next PRESIDENTS_PER_DAY presidents
+# and everything above is paused. Once the series ends, the normal lineup comes back by itself.
+PRESIDENTS_PER_DAY = 3
 SUBJECTS = {
     "US history": {
         "era": "history",
@@ -299,16 +302,56 @@ def make_item(state, subject, size, extra=False):
     return item
 
 
+def series_title(item, title):
+    """Puts the series label in front of a series episode's title, whatever the model wrote."""
+    if not item.get("lesson"):
+        return title
+    if item["subject"] == "Presidents":
+        name, _, rest = item["kind"].partition(", the ")
+        number = rest.split(" president")[0]  # "1st", or "22nd and 24th"
+        label = f"The {number} President, {name}"
+    else:
+        label = f"{item['subject']} {item['lesson']}"
+    if title.lower().startswith(label.lower()):
+        return title
+    title = re.sub(r"^(Presidents?|Bitcoin|Machine learning)\s*\d+\s*:\s*", "", title, flags=re.I)
+    return f"{label}: {title}"
+
+
 def todays_series(state):
     """The series whose turn it is: the one that didn't have the most recent short episode."""
     last = next((e["subject"] for e in state["episodes"] if e["subject"] in ALTERNATE and e.get("size") == "short"), None)
     return ALTERNATE[(ALTERNATE.index(last) + 1) % len(ALTERNATE)] if last else ALTERNATE[0]
 
 
-def plan_day(state, n):
-    """Today's episodes: the full deep dives, then today's short series lesson (the first n of those)."""
-    lineup = LINEUP + [(todays_series(state), "short")]
-    return [make_item(state, subject, size) for subject, size in lineup[:n]]
+def presidents_left(state):
+    return len(PRESIDENT_LESSONS) - state.get("series", {}).get("Presidents", 0)
+
+
+def refresh_lesson(state, item):
+    """Points a series item at the next lesson not yet made (several of one series can share a run)."""
+    if item["subject"] in SERIES:
+        fresh = make_item(state, item["subject"], item["size"], item.get("extra", False))
+        for k in ("lesson", "kind", "earlier"):
+            if k in fresh:
+                item[k] = fresh[k]
+
+
+def plan_day(state, n=None):
+    """Today's episodes. During the presidents marathon: the next few presidents and nothing else.
+    Otherwise: the full deep dives, then today's short series lesson (the first n of those)."""
+    if presidents_left(state) > 0:
+        lineup = [("Presidents", "full")] * min(PRESIDENTS_PER_DAY, presidents_left(state))
+    else:
+        lineup = LINEUP + [(todays_series(state), "short")]
+    plan = [make_item(state, subject, size) for subject, size in lineup[:n]]
+    pres = next((i for i in plan if i["subject"] == "Presidents"), None)
+    if pres:  # don't let another episode the same day center on the same president
+        name = pres["kind"].split(",")[0]
+        for i in plan:
+            if i["subject"] != "Presidents":
+                i["also_avoid"] = name
+    return plan
 
 
 # ---------- writing (Claude) ----------
@@ -381,7 +424,7 @@ Today is {today.isoformat()}. Write ONE episode of at least {item['minutes']} mi
 "{item['subject']}" about {item['kind']}. Choose one specific, interesting angle within that.
 {guide}
 {when}
-Do not repeat these recent topics or people: {avoid or 'none'}.
+Do not repeat these recent topics or people: {avoid or 'none'}.{(" Today's presidents episode covers " + item["also_avoid"] + ", so choose a topic not centered on him.") if item.get("also_avoid") else ""}
 
 {research}
 
@@ -634,9 +677,9 @@ def build_feed(state):
   <title>Gap Reader</title>
   <link>{x(SITE)}</link>
   <language>en-us</language>
-  <description>Deep dives on US history, game theory and great men who did hard things, plus a short lesson each day, alternating between how machine learning works and how Bitcoin works, each a series that builds from zero. Four new episodes every morning.</description>
+  <description>Every US president in order, one deep dive each, three a day. After that: deep dives on US history and game theory, plus short lessons that build from zero on machine learning and Bitcoin.</description>
   <itunes:author>Gap Reader</itunes:author>
-  <itunes:summary>Deep dives on US history, game theory and great men who did hard things, plus short lessons that build from zero on machine learning and Bitcoin, on alternating days.</itunes:summary>
+  <itunes:summary>Every US president in order, one deep dive each. After that: US history, game theory, and short lessons that build from zero on machine learning and Bitcoin.</itunes:summary>
   <itunes:image href="{x(SITE)}cover.png"/>
   <itunes:explicit>false</itunes:explicit>
   <itunes:block>Yes</itunes:block>
@@ -735,7 +778,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true", help="fake briefs and silent audio; no paid API calls")
     ap.add_argument("--voice-test", action="store_true", help="with --dry-run, narrate the fake briefs for real (free)")
-    ap.add_argument("--count", type=int, default=len(LINEUP) + 1)
+    ap.add_argument("--count", type=int, default=None, help="make only the first N of today's plan")
     args = ap.parse_args()
 
     DOCS.mkdir(exist_ok=True)
@@ -784,6 +827,7 @@ def main():
     else:
         plan = plan_day(state, args.count)
     for n, item in enumerate(plan, 1):
+        refresh_lesson(state, item)  # e.g. the 3rd president of the day, even if the 2nd one failed
         avoid = "; ".join(e["title"] for e in state["episodes"][:40])
         label = f"{item['subject']} / {item['era']} / {item['minutes']} min"
         meter = {}
@@ -806,6 +850,7 @@ def main():
                 except Exception as e:  # one more try: most failures here are a bad reply, not a lasting problem
                     print(f"  first attempt at {label} failed, retrying: {e}", file=sys.stderr)
                     data = write_brief(item, avoid, today, meter)
+            data["title"] = series_title(item, data["title"].strip())
         except Exception as e:  # one bad brief shouldn't sink the whole day
             print(f"  skipped {label}: {e}", file=sys.stderr)
             usage.append(usage_row(today, item, meter, "failed", note=f"writing: {e}"))
@@ -841,7 +886,7 @@ def main():
     save_state(state)
     build_feed(state)
     log_usage(usage)  # after the feed is built, and it can't fail the run
-    print(f"Made {made} of {args.count} briefs.")
+    print(f"Made {made} of {len(plan)} briefs.")
     if made == 0 and args.count > 0:
         sys.exit(1)
 
