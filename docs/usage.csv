@@ -49,3 +49,6 @@ date,week,episode_id,subject,minutes,title,status,input_tokens,output_tokens,cac
 2026-12-16,2026-W51,20261216-132801-1,Presidents,35,"The 2nd President, John Adams: The Peace He Took Upon Himself",made,20,31362,49212,286742,367336,1.0516,24,289,
 2026-12-16,2026-W51,20261216-132801-2,Presidents,33,"The 3rd President, Thomas Jefferson: The Strict Reader Who Stretched the Constitution",made,20,36418,47049,246806,330293,1.0605,26,302,
 2026-12-16,2026-W51,20261216-132801-3,Presidents,37,"The 4th President, James Madison: The Man Who Wrote the Rules, Then Had to Live by Them",made,22,31829,46590,263182,341623,1.0564,24,295,
+2026-12-17,2026-W51,20261217-083437-1,Presidents,34,"The 5th President, James Monroe: The Man Who Let His Cabinet Be Great",made,22,40884,57632,339580,438118,1.2429,30,372,
+2026-12-17,2026-W51,20261217-083437-2,Presidents,37,"The 6th President, John Quincy Adams: The Best-Prepared Man Who Would Not Ask for a Vote",made,20,37777,46172,236612,320581,1.0967,20,322,
+2026-12-17,2026-W51,20261217-083437-3,Presidents,38,"The 7th President, Andrew Jackson: The Man Who Said He Was the People",made,30,47836,60524,522633,631023,1.3407,29,437,
