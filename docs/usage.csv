@@ -52,3 +52,6 @@ date,week,episode_id,subject,minutes,title,status,input_tokens,output_tokens,cac
 2026-12-17,2026-W51,20261217-083437-1,Presidents,34,"The 5th President, James Monroe: The Man Who Let His Cabinet Be Great",made,22,40884,57632,339580,438118,1.2429,30,372,
 2026-12-17,2026-W51,20261217-083437-2,Presidents,37,"The 6th President, John Quincy Adams: The Best-Prepared Man Who Would Not Ask for a Vote",made,20,37777,46172,236612,320581,1.0967,20,322,
 2026-12-17,2026-W51,20261217-083437-3,Presidents,38,"The 7th President, Andrew Jackson: The Man Who Said He Was the People",made,30,47836,60524,522633,631023,1.3407,29,437,
+2026-12-18,2026-W51,20261218-082723-1,Presidents,34,"The 8th President, Martin Van Buren: The Man Who Built the Party and Inherited the Panic",made,34,40416,57939,639817,738206,1.3127,39,396,
+2026-12-18,2026-W51,20261218-082723-2,Presidents,35,"The 9th President, William Henry Harrison: The Log Cabin Candidate and the Thirty-Two Days",made,24,38293,47988,317298,403603,1.1621,25,353,
+2026-12-18,2026-W51,20261218-082723-3,Presidents,33,"The 10th President, John Tyler: The Accident Who Claimed the Whole Office",made,46,51598,73775,667834,793253,1.5453,51,504,
