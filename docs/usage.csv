@@ -55,3 +55,6 @@ date,week,episode_id,subject,minutes,title,status,input_tokens,output_tokens,cac
 2026-12-18,2026-W51,20261218-082723-1,Presidents,34,"The 8th President, Martin Van Buren: The Man Who Built the Party and Inherited the Panic",made,34,40416,57939,639817,738206,1.3127,39,396,
 2026-12-18,2026-W51,20261218-082723-2,Presidents,35,"The 9th President, William Henry Harrison: The Log Cabin Candidate and the Thirty-Two Days",made,24,38293,47988,317298,403603,1.1621,25,353,
 2026-12-18,2026-W51,20261218-082723-3,Presidents,33,"The 10th President, John Tyler: The Accident Who Claimed the Whole Office",made,46,51598,73775,667834,793253,1.5453,51,504,
+2026-12-19,2026-W51,20261219-080342-1,Presidents,34,"The 11th President, James K. Polk: The Man Who Got Everything on His List",made,20,30902,42935,274629,348486,0.9903,24,277,
+2026-12-19,2026-W51,20261219-080342-2,Presidents,34,"The 12th President, Zachary Taylor: The General Who Had Never Voted",made,26,34049,50045,377517,461637,1.1355,25,304,
+2026-12-19,2026-W51,20261219-080342-3,Presidents,33,"The 13th President, Millard Fillmore: The Peacemaker Who Enforced the Law He Disliked",made,24,35912,50745,329796,416477,1.1161,23,309,
