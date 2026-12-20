@@ -58,3 +58,6 @@ date,week,episode_id,subject,minutes,title,status,input_tokens,output_tokens,cac
 2026-12-19,2026-W51,20261219-080342-1,Presidents,34,"The 11th President, James K. Polk: The Man Who Got Everything on His List",made,20,30902,42935,274629,348486,0.9903,24,277,
 2026-12-19,2026-W51,20261219-080342-2,Presidents,34,"The 12th President, Zachary Taylor: The General Who Had Never Voted",made,26,34049,50045,377517,461637,1.1355,25,304,
 2026-12-19,2026-W51,20261219-080342-3,Presidents,33,"The 13th President, Millard Fillmore: The Peacemaker Who Enforced the Law He Disliked",made,24,35912,50745,329796,416477,1.1161,23,309,
+2026-12-20,2026-W51,20261220-082042-1,Presidents,33,"The 14th President, Franklin Pierce: The Compromise Candidate: Franklin Pierce and the Limits of Pleasing Everyone",made,30,42024,68560,592386,703000,1.4776,38,377,
+2026-12-20,2026-W51,20261220-082042-2,Presidents,31,"The 15th President, James Buchanan: The Lawyer Who Waited for Someone Else to Decide: James Buchanan",made,30,31511,43820,457002,532363,1.0650,25,306,
+2026-12-20,2026-W51,20261220-082042-3,Presidents,35,"The 16th President, Abraham Lincoln: The Lawyer Who Let the War Teach Him: Abraham Lincoln",made,28,46241,59693,417599,523561,1.4815,29,423,
