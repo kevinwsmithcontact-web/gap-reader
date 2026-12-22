@@ -64,3 +64,6 @@ date,week,episode_id,subject,minutes,title,status,input_tokens,output_tokens,cac
 2026-12-21,2026-W52,20261221-090647-1,Presidents,39,"The 17th President, Andrew Johnson: The Tailor and the Pattern Book: Andrew Johnson",made,48,59990,90284,881527,1031849,1.7142,56,589,
 2026-12-21,2026-W52,20261221-090647-2,Presidents,35,"The 18th President, Ulysses S. Grant: The General Who Tried to Enforce the Peace",made,24,44045,62280,379540,485889,1.3007,27,373,
 2026-12-21,2026-W52,20261221-090647-3,Presidents,37,"The 19th President, Rutherford B. Hayes: The Disputed Winner: Rutherford B. Hayes and the Four Years After the Count",made,22,37409,50755,285097,373283,1.1787,22,329,
+2026-12-22,2026-W52,20261222-090737-1,Presidents,33,"The 20th President, James A. Garfield: The Man Who Hated a Fight About Men",made,58,64337,136720,2216283,2417398,3.3356,112,615,
+2026-12-22,2026-W52,20261222-090737-2,Presidents,31,"The 21st President, Chester A. Arthur: The Machine Man Who Was Asked to Be Better",made,68,64458,1044676,1371905,2481107,11.1095,101,701,
+2026-12-22,2026-W52,,Presidents,31,"The 22nd and 24th President, Grover Cleveland: The Same Man, Twice",failed,60,67057,167966,2345447,2580530,4.0154,135,562,"narration: narration failed on piece 3 of 13: The service closed the connection before sending any audio (close code 1006, received: turn.start, response). This"
