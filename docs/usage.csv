@@ -67,3 +67,6 @@ date,week,episode_id,subject,minutes,title,status,input_tokens,output_tokens,cac
 2026-12-22,2026-W52,20261222-090737-1,Presidents,33,"The 20th President, James A. Garfield: The Man Who Hated a Fight About Men",made,58,64337,136720,2216283,2417398,3.3356,112,615,
 2026-12-22,2026-W52,20261222-090737-2,Presidents,31,"The 21st President, Chester A. Arthur: The Machine Man Who Was Asked to Be Better",made,68,64458,1044676,1371905,2481107,11.1095,101,701,
 2026-12-22,2026-W52,,Presidents,31,"The 22nd and 24th President, Grover Cleveland: The Same Man, Twice",failed,60,67057,167966,2345447,2580530,4.0154,135,562,"narration: narration failed on piece 3 of 13: The service closed the connection before sending any audio (close code 1006, received: turn.start, response). This"
+2026-12-23,2026-W52,20261223-085331-1,Presidents,36,"The 22nd and 24th President, Grover Cleveland: The Man Who Said No, Twice",made,66,72434,172094,2781976,3026570,4.4705,140,625,
+2026-12-23,2026-W52,20261223-085331-2,Presidents,32,"The 23rd President, Benjamin Harrison: The Man Who Asked When",made,50,66829,143674,1833142,2043695,3.5427,112,567,
+2026-12-23,2026-W52,20261223-085331-3,Presidents,31,"The 25th President, William McKinley: The Man Who Hid His Hand",made,44,59321,136249,1550354,1745968,3.3014,102,546,
