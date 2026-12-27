@@ -79,3 +79,6 @@ date,week,episode_id,subject,minutes,title,status,input_tokens,output_tokens,cac
 2026-12-26,2026-W52,20261226-084700-1,Presidents,40,"The 26th President, Theodore Roosevelt: The Fighter Who Made Himself the Referee",made,44,74917,296760,2908902,3280623,4.9570,102,584,
 2026-12-26,2026-W52,20261226-084700-2,Presidents,30,"The 27th President, William Howard Taft: The Judge Who Asked Where It Said He Could",made,60,63777,146667,2399256,2609760,3.5299,119,573,
 2026-12-26,2026-W52,20261226-084700-3,Presidents,35,"The 28th President, Woodrow Wilson: The Professor Who Put His Own Theory on Trial",made,58,63981,162628,2284673,2511340,4.0425,132,538,
+2026-12-27,2026-W52,20261227-085840-1,Presidents,34,"The 29th President, Warren G. Harding: The Verdict That Came Before the Evidence",made,44,58534,261133,3110743,3430454,4.3031,99,510,
+2026-12-27,2026-W52,20261227-085840-2,Presidents,39,"The 30th President, Calvin Coolidge: The Hard Work of Leaving Things Alone",made,52,63477,606655,3987474,4657658,6.5529,76,595,
+2026-12-27,2026-W52,20261227-085840-3,Presidents,30,"The 31st President, Herbert Hoover: The Great Organizer and the Problem That Would Not Organize",made,46,64256,469786,2592470,3126558,5.5228,87,596,
