@@ -85,3 +85,6 @@ date,week,episode_id,subject,minutes,title,status,input_tokens,output_tokens,cac
 2026-12-28,2026-W53,20261228-095613-1,Presidents,35,"The 32nd President, Franklin D. Roosevelt: The 32nd President, Franklin Delano Roosevelt: Above All, Try Something",made,64,66572,493422,3720514,4280572,6.0738,102,615,
 2026-12-28,2026-W53,20261228-095613-2,Presidents,32,"The 33rd President, Harry S. Truman: What Actually Reached the Desk",made,60,60626,332199,4970503,5363388,5.0914,111,606,
 2026-12-28,2026-W53,20261228-095613-3,Presidents,34,"The 34th President, Dwight D. Eisenhower: The General Who Asked How Much Is Enough",made,44,64863,342188,2533431,2940526,4.9621,101,564,
+2026-12-29,2026-W53,20261229-094335-1,Presidents,34,"The 35th President, John F. Kennedy: The Man Who Kept a Way Out",made,48,57864,300389,3149813,3508114,4.5066,87,520,
+2026-12-29,2026-W53,20261229-094335-2,Presidents,34,"The 36th President, Lyndon B. Johnson: The Man Who Counted",made,56,66495,146883,2079746,2293180,3.4683,123,593,
+2026-12-29,2026-W53,20261229-094335-3,Presidents,35,"The 37th President, Richard Nixon: The Man Who Went Around His Own Government",made,54,56787,265895,3853203,4175939,4.4178,83,483,
