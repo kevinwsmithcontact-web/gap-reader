@@ -91,3 +91,6 @@ date,week,episode_id,subject,minutes,title,status,input_tokens,output_tokens,cac
 2026-12-30,2026-W53,,Presidents,35,"The 38th President, Gerald Ford: The Man Who Had to Be Believed",failed,54,62620,149407,2067257,2279338,3.4504,113,534,"narration: narration failed on piece 2 of 12: The service closed the connection before sending any audio (close code 1006, received: turn.start, response). This"
 2026-12-30,2026-W53,20261230-093044-2,Presidents,37,"The 38th President, Gerald Ford: The Man Nobody Elected",made,42,65246,251062,2521151,2837501,4.2505,99,567,
 2026-12-30,2026-W53,20261230-093044-3,Presidents,40,"The 39th President, Jimmy Carter: The Bill Came Due on His Watch",made,44,56663,1137582,860951,2055240,18.1324,64,694,
+2026-12-31,2026-W53,20261231-093434-1,Presidents,32,"The 40th President, Ronald Reagan: The Man Who Knew How the Story Ended",made,44,54570,144938,1770764,1970316,3.0793,89,524,
+2026-12-31,2026-W53,20261231-093434-2,Presidents,31,"The 41st President, George H. W. Bush: The Man Who Would Not Jump on the Wall",made,58,63837,845598,2677283,3586776,8.3473,108,725,
+2026-12-31,2026-W53,20261231-093434-3,Presidents,32,"The 42nd President, Bill Clinton: The Man Who Always Got Back Up",made,54,85586,185359,2285818,2556817,4.4987,123,659,
