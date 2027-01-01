@@ -94,3 +94,6 @@ date,week,episode_id,subject,minutes,title,status,input_tokens,output_tokens,cac
 2026-12-31,2026-W53,20261231-093434-1,Presidents,32,"The 40th President, Ronald Reagan: The Man Who Knew How the Story Ended",made,44,54570,144938,1770764,1970316,3.0793,89,524,
 2026-12-31,2026-W53,20261231-093434-2,Presidents,31,"The 41st President, George H. W. Bush: The Man Who Would Not Jump on the Wall",made,58,63837,845598,2677283,3586776,8.3473,108,725,
 2026-12-31,2026-W53,20261231-093434-3,Presidents,32,"The 42nd President, Bill Clinton: The Man Who Always Got Back Up",made,54,85586,185359,2285818,2556817,4.4987,123,659,
+2027-01-01,2026-W53,20270101-095443-1,Presidents,39,"The 43rd President, George W. Bush: The Man Who Would Not Wait",made,50,62878,153584,1873109,2089621,3.5416,111,560,
+2027-01-01,2026-W53,20270101-095443-2,Presidents,30,"The 44th President, Barack Obama: The Man Who Worked in Odds",made,54,67920,652408,2785998,3506380,6.2565,106,679,
+2027-01-01,2026-W53,20270101-095443-3,Presidents,38,"The 45th and 47th President, Donald Trump: Where the Lines Actually Are",made,64,56148,1127602,2117715,3301529,12.6537,76,646,
